@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "model": "seaglass-alpha-free",
+  "category": "data-story",
+  "date": "2026-11-30",
+  "version": 1,
+  "entry": "index.html",
+  "prompt": "13",
+  "prompt_label": "Data Story",
+  "notes": "Single-file interactive scrollytelling data story, 'The Quarter Ledger', on the relative age effect in youth sport. Fully synthetic seeded dataset (mulberry32, seed 20261127, 22,400 players, no real people), generated in-browser; clearly labelled synthetic. Four hand-built canvas views (year ring, unit swarm, quarter-share streamgraph, skill-vs-age scatter with live OLS plus latent-talent check) with linked brushing/filtering, a what-if cut-off sandbox re-derived live, annotations, tooltips, keyboard access, reduced-motion, touch brushing, responsive re-layout, DPR-crisp canvas, rAF loop with delta-time plus tab-visibility pause, accessible sortable/searchable data table, CSV export, optional Web-Audio synthesised sound (off by default), guarded localStorage. No external assets; Google Fonts with offline fallbacks; no libraries. Model slug 'seaglass-alpha-free' resolved from the active runtime model identifier. No known limitations.",
+  "slug": "2026-11-30_seaglass-alpha-free_data-story_v1",
+  "path": "runs/2026-11-30_seaglass-alpha-free_data-story_v1/index.html",
+  "source_file": "data-story__seaglass-alpha-free__2026-11-30__v1.zip",
+  "scores": {
+    "completeness": null,
+    "robustness": null,
+    "craft": null,
+    "depth": null,
+    "originality": null,
+    "performance": null
+  },
+  "log": {
+    "ran_first_try": null,
+    "console_errors": null,
+    "fps": null,
+    "file_size_kb": null
+  }
+}

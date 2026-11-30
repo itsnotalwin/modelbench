@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="SVG Studio — a browser-based vector drawing application. Create, edit and export self-contained SVG artwork.">
+<title>SVG Studio</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#stage">Skip to drawing canvas</a>
+<div id="app" class="app">
+
+  <!-- Application bar -->
+  <header class="appbar" role="banner">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+        <rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="12" cy="12" r="4" fill="currentColor"/>
+      </svg>
+      <span class="brand-name">SVG&nbsp;Studio</span>
+    </div>
+
+    <div class="appbar-group" role="group" aria-label="File">
+      <button id="btnNew" class="tbtn" type="button" title="New document (empty)">New</button>
+      <button id="btnSample" class="tbtn" type="button" title="Load starter sample artwork">Sample</button>
+      <button id="btnOpen" class="tbtn" type="button" title="Open an SVG file">Open SVG…</button>
+      <input id="fileOpen" class="sr-only" type="file" accept=".svg,image/svg+xml" aria-label="Open SVG file">
+      <button id="btnExportSVG" class="tbtn tbtn-primary" type="button" title="Export self-contained SVG">Export SVG</button>
+      <button id="btnCopySVG" class="tbtn" type="button" title="Copy SVG markup to clipboard">Copy SVG</button>
+      <button id="btnExportPNG" class="tbtn" type="button" title="Export PNG image">Export PNG</button>
+    </div>
+
+    <div class="appbar-group" role="group" aria-label="Edit">
+      <button id="btnUndo" class="tbtn" type="button" title="Undo (Ctrl+Z)" aria-keyshortcuts="Control+Z" disabled>Undo</button>
+      <button id="btnRedo" class="tbtn" type="button" title="Redo (Ctrl+Shift+Z)" aria-keyshortcuts="Control+Shift+Z" disabled>Redo</button>
+    </div>
+
+    <div class="appbar-group" role="group" aria-label="View">
+      <button id="btnZoomOut" class="tbtn icon" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+      <button id="btnZoomReset" class="tbtn" type="button" title="Reset zoom to 100%" aria-label="Reset zoom to 100 percent"><span id="zoomLabel">100%</span></button>
+      <button id="btnZoomIn" class="tbtn icon" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+      <button id="btnZoomFit" class="tbtn" type="button" title="Fit artwork to window" aria-label="Fit artwork to window">Fit</button>
+    </div>
+
+    <details class="help" id="helpPanel">
+      <summary class="tbtn" title="Keyboard shortcuts & help">Help</summary>
+      <div class="help-body" role="group" aria-label="Help">
+        <h2>Shortcuts</h2>
+        <ul class="shortcuts">
+          <li><kbd>V</kbd> Select <kbd>R</kbd> Rectangle <kbd>O</kbd> Ellipse <kbd>L</kbd> Line <kbd>P</kbd> Polygon <kbd>B</kbd> Pen</li>
+          <li><kbd>Space</kbd>+drag or middle-drag Pan · scroll Zoom · pinch Zoom (touch)</li>
+          <li><kbd>Shift</kbd>+click Multi-select · drag empty area Marquee</li>
+          <li><kbd>←↑→↓</kbd> Nudge · <kbd>Shift</kbd>+arrow Nudge ×10</li>
+          <li><kbd>Delete</kbd> Remove · <kbd>Ctrl/⌘</kbd>+<kbd>C</kbd>/<kbd>X</kbd>/<kbd>V</kbd> Copy/Cut/Paste · <kbd>Ctrl/⌘</kbd>+<kbd>D</kbd> Duplicate</li>
+          <li><kbd>Ctrl/⌘</kbd>+<kbd>Z</kbd> Undo · <kbd>Ctrl/⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> Redo · <kbd>Ctrl/⌘</kbd>+<kbd>Y</kbd> Redo</li>
+          <li><kbd>Ctrl/⌘</kbd>+<kbd>G</kbd> Group · <kbd>Ctrl/⌘</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> Ungroup · <kbd>Ctrl/⌘</kbd>+<kbd>A</kbd> Select all</li>
+          <li><kbd>Enter</kbd> Finish shape · <kbd>Esc</kbd> Cancel · <kbd>+</kbd>/<kbd>−</kbd> Zoom · <kbd>Ctrl/⌘</kbd>+0 Fit</li>
+          <li>Double-click a path to edit Bézier nodes. Hold <kbd>Shift</kbd> while dragging to constrain.</li>
+        </ul>
+        <p class="help-note">Everything runs locally in your browser. SVG is the native document format; exports are standalone SVG.</p>
+      </div>
+    </details>
+  </header>
+
+  <div class="workspace">
+
+    <!-- Tool rail -->
+    <nav class="toolrail" role="toolbar" aria-label="Drawing tools" aria-orientation="vertical">
+      <button class="tool" type="button" data-tool="select" aria-pressed="true" title="Select & transform (V)" aria-label="Select and transform">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 3l7 17 2-7 7-2z" fill="currentColor"/></svg>
+      </button>
+      <button class="tool" type="button" data-tool="rect" aria-pressed="false" title="Rectangle (R)" aria-label="Rectangle">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+      <button class="tool" type="button" data-tool="ellipse" aria-pressed="false" title="Ellipse (O)" aria-label="Ellipse">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><ellipse cx="12" cy="12" rx="8" ry="6" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+      <button class="tool" type="button" data-tool="line" aria-pressed="false" title="Line (L)" aria-label="Line">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><line x1="5" y1="19" x2="19" y2="5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button class="tool" type="button" data-tool="polygon" aria-pressed="false" title="Polygon (P)" aria-label="Polygon">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><polygon points="12,4 20,19 4,19" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="tool" type="button" data-tool="pen" aria-pressed="false" title="Pen — draw Bézier paths (B)" aria-label="Pen, draw editable Bézier paths">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20l4-1L18 8l-3-3L5 16z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.5" cy="8.5" r="1.6" fill="currentColor"/></svg>
+      </button>
+    </nav>
+
+    <!-- Canvas -->
+    <main class="canvas-wrap" id="canvasWrap">
+      <svg id="stage" class="stage" tabindex="0" role="application"
+           aria-label="Drawing canvas. Use tools to create shapes; arrow keys move selection; Delete removes."
+           xmlns="http://www.w3.org/2000/svg">
+        <g id="world"></g>
+        <g id="overlay" aria-hidden="true"></g>
+      </svg>
+    </main>
+
+    <!-- Inspector -->
+    <aside class="inspector" id="inspector" aria-label="Properties">
+
+      <section class="panel" aria-labelledby="h-selection">
+        <h2 id="h-selection" class="panel-title">Selection</h2>
+        <p id="selInfo" class="muted">No selection</p>
+        <div class="field" id="rowName" hidden>
+          <label for="propName">Name</label>
+          <input id="propName" type="text" autocomplete="off" spellcheck="false">
+        </div>
+      </section>
+
+      <section class="panel" id="transformPanel" aria-labelledby="h-transform" hidden>
+        <h2 id="h-transform" class="panel-title">Transform</h2>
+        <div class="grid2">
+          <div class="field"><label for="propX">X</label><input id="propX" type="number" step="any"></div>
+          <div class="field"><label for="propY">Y</label><input id="propY" type="number" step="any"></div>
+          <div class="field"><label for="propW">Width</label><input id="propW" type="number" step="any" min="0"></div>
+          <div class="field"><label for="propH">Height</label><input id="propH" type="number" step="any" min="0"></div>
+          <div class="field span2"><label for="propRot">Rotation°</label><input id="propRot" type="number" step="any"></div>
+        </div>
+        <div class="field" id="rowRx" hidden><label for="propRx">Corner radius</label><input id="propRx" type="number" step="any" min="0"></div>
+      </section>
+
+      <section class="panel" id="stylePanel" aria-labelledby="h-style" hidden>
+        <h2 id="h-style" class="panel-title">Style</h2>
+
+        <div class="field color-field">
+          <label for="propFill">Fill</label>
+          <span class="color-input"><input id="propFill" type="color" value="#4f8cff"><input id="propFillHex" type="text" aria-label="Fill color value" spellcheck="false" value="#4f8cff"></span>
+          <label class="check"><input id="propFillNone" type="checkbox"> No fill</label>
+        </div>
+
+        <div class="field color-field">
+          <label for="propStroke">Stroke</label>
+          <span class="color-input"><input id="propStroke" type="color" value="#1a1c22"><input id="propStrokeHex" type="text" aria-label="Stroke color value" spellcheck="false" value="#1a1c22"></span>
+          <label class="check"><input id="propStrokeNone" type="checkbox"> No stroke</label>
+        </div>
+
+        <div class="grid2">
+          <div class="field"><label for="propStrokeWidth">Stroke width</label><input id="propStrokeWidth" type="number" step="any" min="0"></div>
+          <div class="field"><label for="propOpacity">Opacity %</label><input id="propOpacity" type="number" step="1" min="0" max="100"></div>
+          <div class="field"><label for="propFillOpacity">Fill %</label><input id="propFillOpacity" type="number" step="1" min="0" max="100"></div>
+          <div class="field"><label for="propStrokeOpacity">Stroke %</label><input id="propStrokeOpacity" type="number" step="1" min="0" max="100"></div>
+        </div>
+
+        <div class="field"><label for="propDash">Dash</label>
+          <select id="propDash">
+            <option value="">Solid</option>
+            <option value="4 4">Dashed</option>
+            <option value="1 4">Dotted</option>
+            <option value="8 4 2 4">Dash-dot</option>
+          </select>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="propLinecap">Line cap</label>
+            <select id="propLinecap"><option value="butt">Butt</option><option value="round">Round</option><option value="square">Square</option></select></div>
+          <div class="field"><label for="propLinejoin">Line join</label>
+            <select id="propLinejoin"><option value="miter">Miter</option><option value="round">Round</option><option value="bevel">Bevel</option></select></div>
+        </div>
+        <div class="field"><label for="propFillRule">Fill rule</label>
+          <select id="propFillRule"><option value="nonzero">Nonzero</option><option value="evenodd">Even-odd</option></select></div>
+      </section>
+
+      <!-- Advanced: Bézier node editing -->
+      <section class="panel" id="nodePanel" aria-labelledby="h-nodes" hidden>
+        <h2 id="h-nodes" class="panel-title">Path nodes <span class="badge">advanced</span></h2>
+        <p class="muted small">Edit anchors and Bézier control handles.</p>
+        <button id="btnNodeEdit" class="tbtn block" type="button" aria-pressed="false">Edit nodes</button>
+        <div id="nodeControls" class="node-controls" hidden>
+          <div class="btn-row" role="group" aria-label="Node type">
+            <button id="btnNodeCorner" class="tbtn" type="button" title="Corner node">Corner</button>
+            <button id="btnNodeSmooth" class="tbtn" type="button" title="Smooth node">Smooth</button>
+            <button id="btnNodeSymmetric" class="tbtn" type="button" title="Symmetric node">Symmetric</button>
+          </div>
+          <div class="btn-row" role="group" aria-label="Node editing">
+            <button id="btnNodeInsert" class="tbtn" type="button" title="Insert node at segment midpoint">Insert</button>
+            <button id="btnNodeDelete" class="tbtn" type="button" title="Delete selected node" disabled>Delete node</button>
+          </div>
+          <label class="check"><input id="propPathClosed" type="checkbox"> Closed path</label>
+        </div>
+      </section>
+
+      <!-- Advanced: grouping, alignment, layering -->
+      <section class="panel" id="arrangePanel" aria-labelledby="h-arrange" hidden>
+        <h2 id="h-arrange" class="panel-title">Arrange</h2>
+        <div class="btn-row" role="group" aria-label="Grouping">
+          <button id="btnGroup" class="tbtn" type="button" title="Group (Ctrl+G)">Group</button>
+          <button id="btnUngroup" class="tbtn" type="button" title="Ungroup (Ctrl+Shift+G)">Ungroup</button>
+        </div>
+        <div class="btn-row align-grid" role="group" aria-label="Align">
+          <button id="alignLeft" class="tbtn" type="button" title="Align left" aria-label="Align left">⇤</button>
+          <button id="alignCX" class="tbtn" type="button" title="Align horizontal center" aria-label="Align horizontal center">↔</button>
+          <button id="alignRight" class="tbtn" type="button" title="Align right" aria-label="Align right">⇥</button>
+          <button id="alignTop" class="tbtn" type="button" title="Align top" aria-label="Align top">⤒</button>
+          <button id="alignCY" class="tbtn" type="button" title="Align vertical middle" aria-label="Align vertical middle">↕</button>
+          <button id="alignBottom" class="tbtn" type="button" title="Align bottom" aria-label="Align bottom">⤓</button>
+        </div>
+        <div class="btn-row" role="group" aria-label="Layer order">
+          <button id="btnFront" class="tbtn" type="button" title="Bring to front">Front</button>
+          <button id="btnForward" class="tbtn" type="button" title="Bring forward">Forward</button>
+          <button id="btnBackward" class="tbtn" type="button" title="Send backward">Backward</button>
+          <button id="btnBack" class="tbtn" type="button" title="Send to back">Back</button>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-doc">
+        <h2 id="h-doc" class="panel-title">Document</h2>
+        <div class="grid2">
+          <div class="field"><label for="docW">Width</label><input id="docW" type="number" step="any" min="1"></div>
+          <div class="field"><label for="docH">Height</label><input id="docH" type="number" step="any" min="1"></div>
+        </div>
+        <div class="field color-field"><label for="docBg">Background</label>
+          <span class="color-input"><input id="docBg" type="color" value="#ffffff"></span>
+          <label class="check"><input id="docBgNone" type="checkbox"> Transparent</label></div>
+        <p class="muted small" id="docSummary"></p>
+      </section>
+
+      <!-- Layers -->
+      <section class="panel layers" aria-labelledby="h-layers">
+        <h2 id="h-layers" class="panel-title">Layers</h2>
+        <ul id="layerList" class="layer-list" aria-label="Layers, top to bottom"></ul>
+        <p id="layersEmpty" class="muted small">No shapes yet. Pick a tool and draw.</p>
+      </section>
+
+    </aside>
+  </div>
+
+  <!-- Status bar -->
+  <footer class="statusbar" role="status" aria-label="Status">
+    <span id="statusPos" class="status-cell" title="Pointer position">x 0, y 0</span>
+    <span id="statusZoom" class="status-cell" title="Zoom">100%</span>
+    <span id="statusSel" class="status-cell" title="Selection">No selection</span>
+    <span id="statusTool" class="status-cell" title="Active tool">Select</span>
+    <span class="status-spacer"></span>
+    <span id="statusDoc" class="status-cell" title="Document">800 × 600</span>
+  </footer>
+</div>
+
+<!-- Notifications -->
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<script defer src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1887 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>The Quarter Ledger · birth-month bias in youth sport</title>
+<meta name="description" content="An interactive data story exploring the relative age effect in synthetic youth-sport registration data. Synthetic data, generated in code from a seed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============ Tokens ============ */
+:root{
+  --paper:#F4F1EA; --ink:#1A1714; --muted:#6E655C; --faint:#8E8578;
+  --kraft:#E3DBCD; --rule:#D4CCBE; --card:#FBF9F4;
+  --accent:#B3261E; --accent-soft:#F3DDD9;
+  --q1:#B7483B; --q2:#C9913A; --q3:#3F8578; --q4:#41628F;
+  --shadow:0 1px 2px rgba(26,23,20,.06),0 8px 24px rgba(26,23,20,.06);
+  --serif:'Fraunces',Georgia,'Times New Roman',serif;
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --maxw:1180px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--sans); font-size:17px; line-height:1.55;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
+img,svg,canvas{max-width:100%}
+a{color:var(--accent); text-decoration:underline; text-underline-offset:2px}
+a:hover{text-decoration:underline;text-decoration-thickness:2px}
+::selection{background:var(--accent-soft)}
+/* scrollbar */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--rule);border-radius:8px}
+/* Focus */
+:focus{outline:none}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:#fff;padding:10px 16px;z-index:1000;border-radius:0 0 8px 0}
+.skip:focus{left:0}
+/* Type */
+h1,h2,h3,h4{font-family:var(--serif);font-weight:600;line-height:1.08;margin:0 0 .4em;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:clamp(2.6rem,6vw,4.6rem);font-weight:600}
+h2{font-size:clamp(1.7rem,3.4vw,2.5rem);margin-top:0}
+h3{font-size:1.25rem}
+.kicker{font-family:var(--mono);font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 .8em}
+.lede{font-size:1.18rem;color:#3a352f;max-width:60ch}
+.small{font-size:.86rem;color:var(--muted)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:500}
+.synthetic-tag{display:inline-flex;align-items:center;gap:.4em;font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;background:var(--kraft);color:#4a423a;border:1px solid var(--rule);border-radius:999px;padding:.28em .8em}
+.synthetic-tag::before{content:"";width:.5em;height:.5em;border-radius:50%;background:var(--q3);flex:none}
+/* Layout */
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 22px}
+section{padding:clamp(48px,8vw,96px) 0;position:relative}
+.rule{height:1px;background:var(--rule);border:0;margin:0}
+/* Progress bar */
+#progress{position:fixed;top:0;left:0;height:3px;background:var(--accent);width:0;z-index:999;transition:width .1s linear}
+/* Header */
+header.masthead{padding:clamp(40px,7vw,80px) 0 24px;border-bottom:1px solid var(--rule);background:
+  radial-gradient(120% 100% at 50% -20%, #FBF9F3 0%, var(--paper) 60%);}
+.masthead .wrap{max-width:var(--maxw)}
+.masthead-top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+.byline{font-family:var(--mono);font-size:.74rem;color:var(--muted);letter-spacing:.06em}
+.title-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:clamp(20px,4vw,48px);align-items:end}
+@media (max-width:860px){.title-grid{grid-template-columns:1fr}}
+.title-grid .lede{margin:.4em 0 1em}
+.stat-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:10px;overflow:hidden;margin-top:30px}
+.stat-strip .cell{background:var(--card);padding:14px 16px}
+.stat-strip .v{font-family:var(--mono);font-size:1.5rem;font-weight:500;font-variant-numeric:tabular-nums;display:block;letter-spacing:-.02em}
+.stat-strip .k{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;display:block;margin-top:.2em}
+@media (max-width:720px){.stat-strip{grid-template-columns:repeat(2,1fr)}}
+/* Scrollytelling */
+.scrolly{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:start}
+@media (max-width:900px){.scrolly{grid-template-columns:1fr}}
+.scrolly .narrative{max-width:52ch}
+.step{min-height:72vh;display:flex;flex-direction:column;justify-content:center;padding:6vh 0;transition:transform .45s ease;transform:translateY(8px)}
+.step.in-view{transform:none}
+.step .stepnum{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;color:#8f1e18;text-transform:uppercase;margin-bottom:.8em;display:block}
+.figure{position:sticky;top:9vh;align-self:start}
+@media (max-width:900px){.figure{position:static;order:-1;margin-bottom:8px}.scrolly .narrative{order:0}.step{min-height:auto;padding:34px 0;transform:none}}
+.figcard{background:var(--card);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow);padding:18px;position:relative}
+.figcard h3{margin:.1em 0 .3em;font-size:1.05rem}
+.figcard .cap{font-size:.82rem;color:var(--muted);margin-top:.5em}
+.canvas-box{position:relative;width:100%}
+canvas{display:block;width:100%;border-radius:8px}
+canvas:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+/* Annotation */
+.annot{margin-top:14px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0;padding:10px 14px;font-size:.9rem}
+.annot .tag{font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:.35em}
+.annot svg.arrow{float:right;margin:2px 0 6px 10px;width:38px;height:22px}
+/* Pull stat */
+.bigstat{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:clamp(2rem,5vw,3.2rem);font-weight:500;letter-spacing:-.02em;line-height:1;color:var(--ink);display:block}
+.bigstat em{font-style:normal;color:var(--accent)}
+/* Section heads */
+.section-head{max-width:62ch;margin-bottom:26px}
+.section-head .kicker{margin-bottom:.6em}
+/* Explorer */
+.explorer{background:var(--card);border:1px solid var(--rule);border-radius:16px;box-shadow:var(--shadow);padding:clamp(14px,2.4vw,24px)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:16px}
+.control{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted)}
+.control label{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}
+select,input[type=search],input[type=text],input[type=number]{font:inherit;font-size:.86rem;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:7px 10px}
+input[type=search]{min-width:180px}
+button{font:inherit;font-size:.84rem;cursor:pointer;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:7px 13px;transition:background .15s,border-color .15s,transform .05s}
+button:hover{background:var(--kraft);border-color:#c9bfae}
+button:active{transform:translateY(1px)}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.primary:hover{background:#8f1e18;border-color:#8f1e18}
+button.ghost{background:transparent}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px}
+/* quarter toggles */
+.qtoggle{display:inline-flex;align-items:center;gap:7px}
+.qtoggle .dot{width:11px;height:11px;border-radius:3px;flex:none}
+.qtoggle[aria-pressed=false]{opacity:.45}
+/* ranges */
+input[type=range]{accent-color:var(--accent);width:180px;max-width:100%}
+/* Grid of views */
+.views{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){.views{grid-template-columns:1fr}}
+.view{background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:14px;min-width:0}
+.view h3.view-h{margin:0 0 4px;font-family:var(--serif);font-size:1.02rem}
+.view .sub{font-size:.78rem;color:var(--muted);margin:0 0 10px}
+.view .canvas-box{margin-top:6px}
+/* readout */
+.readout{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.8rem;color:var(--muted);margin:10px 0 0;padding-top:10px;border-top:1px dashed var(--rule)}
+.readout b{color:var(--ink);font-family:var(--mono);font-weight:500}
+/* Tooltip */
+#tip{position:fixed;z-index:900;pointer-events:none;background:var(--ink);color:var(--paper);font-size:.78rem;line-height:1.45;padding:8px 11px;border-radius:8px;max-width:260px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transform:translateY(4px);transition:opacity .12s;font-family:var(--sans)}
+#tip.show{opacity:1;transform:none}
+#tip .t{font-family:var(--mono);font-size:.7rem;color:#d8d2c6;display:block;margin-bottom:3px}
+#tip b{color:#fff}
+/* Table */
+.table-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.table-scroll{max-height:460px;overflow:auto;border:1px solid var(--rule);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeric:tabular-nums}
+thead th{position:sticky;top:0;background:var(--kraft);text-align:left;font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:#4a423a;padding:9px 10px;border-bottom:1px solid var(--rule);cursor:pointer;white-space:nowrap;z-index:1;user-select:none}
+thead th:hover{background:#d8cdb8}
+thead th .arrow{color:var(--accent);font-size:.8em}
+tbody td{padding:7px 10px;border-bottom:1px solid var(--rule);white-space:nowrap}
+tbody tr:hover{background:var(--accent-soft)}
+tbody tr.brushed{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+tbody tr:focus{outline:2px solid var(--accent);outline-offset:-2px}
+td.num,th.num{text-align:right;font-family:var(--mono)}
+.qpill{display:inline-block;min-width:1.6em;text-align:center;border-radius:5px;padding:.05em .4em .05em .32em;color:#1A1714;background:var(--card);border:1px solid var(--rule);border-left:4px solid var(--muted);font-family:var(--mono);font-size:.74rem;font-weight:500}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}
+.pager .info{font-size:.78rem;color:var(--muted);font-family:var(--mono)}
+/* Legend */
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.76rem;color:var(--muted);margin:8px 0 0}
+.legend .item{display:inline-flex;align-items:center;gap:6px}
+.legend .sw{width:11px;height:11px;border-radius:3px}
+.legend .sw.line{height:3px;border-radius:2px;width:16px}
+/* Sandbox */
+.sandbox{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+@media (max-width:900px){.sandbox{grid-template-columns:1fr}}
+.sandbox .view{background:var(--card)}
+/* help overlay */
+.overlay{position:fixed;inset:0;background:rgba(26,23,20,.55);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px}
+.overlay.open{display:flex}
+.dialog{background:var(--card);border-radius:14px;max-width:520px;width:100%;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:86vh;overflow:auto}
+.dialog h3{margin-top:0}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.86rem;margin:14px 0}
+.keys kbd{font-family:var(--mono);background:var(--kraft);border:1px solid var(--rule);border-bottom-width:2px;border-radius:5px;padding:1px 7px;font-size:.78rem;white-space:nowrap}
+/* sound toggle */
+.toggle{display:inline-flex;align-items:center;gap:7px;font-size:.8rem}
+/* footer */
+footer{border-top:1px solid var(--rule);padding:34px 0 60px;color:var(--muted);font-size:.84rem}
+/* aria-live */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+  .step{transform:none}
+}
+body.reduce-motion *{animation-duration:.001ms !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+body.reduce-motion .step{transform:none}
+/* table-only mode */
+body.table-only .views{display:none}
+body.table-only .sandbox{display:none}
+/* section divider motif */
+.motif{height:14px;margin:0;opacity:.5}
+/* callout numbers inline */
+.tnum{font-family:var(--mono);font-weight:500;color:var(--ink);background:var(--kraft);border-radius:5px;padding:.05em .35em}
+/* aria current */
+[aria-disabled=true]{opacity:.5;cursor:not-allowed}
+/* Mobile tweaks */
+@media (max-width:560px){
+  body{font-size:16px}
+  .controls{gap:8px}
+  input[type=range]{width:140px}
+  .stat-strip .v{font-size:1.2rem}
+  .figcard{padding:12px}
+}
+/* Print-ish focus */
+@media (hover:none){.step{transform:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="progress" aria-hidden="true"></div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="masthead-top">
+      <span class="byline">THE QUARTER LEDGER · A DATA STORY</span>
+      <span class="synthetic-tag" title="No real people. Nothing here was measured in the world; every number is generated in your browser from a fixed seed.">Synthetic dataset</span>
+    </div>
+    <div class="title-grid">
+      <div>
+        <p class="kicker">Relative Age Effect · Youth sport selection</p>
+        <h1>A child born in January is<br>not luckier. They are <em style="font-style:italic;color:var(--accent)">older</em>.</h1>
+        <p class="lede">Two children in the same under‑15 squad can differ by almost a year in age, simply because of which side of a birthday cut‑off they were born. That hidden months‑of‑age gap quietly decides who gets chosen. Scroll to watch it happen in <span class="num" id="hdrN">24,000</span> synthetic players.</p>
+        <p class="small">All data on this page is <strong>invented</strong>, generated in code from seed <span class="mono">20261127</span>, and labelled synthetic. No real players, clubs or leagues are represented. Best viewed with keyboard, mouse or touch.</p>
+      </div>
+      <div>
+        <div class="figcard" style="padding:14px">
+          <h2 style="margin:0 0 4px;font-size:1.15rem">The cut‑off cliff</h2>
+          <p class="sub small" style="margin:0 0 8px">Where the season starts decides who counts as “oldest.”</p>
+          <div class="canvas-box" style="aspect-ratio:1.35/1"><canvas id="heroRing" role="img" aria-label="Calendar ring showing births spread evenly around the year; one quadrant before the cut-off date is the oldest, most selected group." tabindex="0"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="stat-strip" id="heroStats" aria-label="Headline synthetic statistics"></div>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ================= SCROLLYTELLING ================= -->
+<section id="story" aria-labelledby="story-h">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="kicker">The narrative arc</p>
+      <h2 id="story-h">Six steps into the bias</h2>
+      <p class="lede">Each step below is backed by a live view of the same synthetic data. Nothing is hand‑drawn; every figure is computed in your browser.</p>
+    </div>
+
+    <div class="scrolly">
+
+      <div class="narrative">
+
+        <article class="step" id="s1">
+          <span class="stepnum">Step 01 · The setup</span>
+          <h3>Same squad. Same coach. Not the same child.</h3>
+          <p>Births are spread evenly across the year. But youth leagues sort players into age groups with a <strong>single cut‑off date</strong>. On one side of it, a child is a year older than a teammate born a day on the other side — <em>identical age group, different body, different months of development.</em></p>
+          <p class="small">In our synthetic <span class="num">U‑13</span> cohort (<span class="num">3,200</span> children, birthdays uniform across 365 days), the oldest and youngest differ by up to <span class="tnum">364 days</span>.</p>
+        </article>
+
+        <article class="step" id="s2">
+          <span class="stepnum">Step 02 · The calendar</span>
+          <h3>Births are flat. Selection isn’t.</h3>
+          <p>The ring on the right is the raw calendar: <strong>every birthday is equally likely.</strong> The oldest quarter — <span class="tnum" id="s2q1">Q1</span>, just after the cut‑off — holds ~25% of births. But hand a coach a shortlist and watch that share climb.</p>
+          <div class="annot"><span class="tag">Evidence</span>In raw registration, Q1 ≈ <span class="num">25.0%</span>. Among players retained to our synthetic “elite” stage, Q1 rises to <span class="num" id="s2elite">—</span>. Same evenly‑born pool. Selection did the rest.</div>
+        </article>
+
+        <article class="step" id="s3">
+          <span class="stepnum">Step 03 · The funnel</span>
+          <h3>Every filter pushes the oldest forward.</h3>
+          <p>Move from <em>registered</em> → <em>selected</em> → <em>elite</em>, and the youngest quarter thins faster than the oldest. A tiny edge in measured skill at age 11 compounds into who a coach ever sees at age 16.</p>
+          <div class="annot"><span class="tag">The cascade</span><svg class="arrow" viewBox="0 0 38 22" aria-hidden="true"><path d="M2 11 H30 M24 4 L32 11 L24 18" fill="none" stroke="#B3261E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Q1 share is inflated <em>at every stage</em>, and inflation <strong>grows</strong> as the gate tightens. The effect is about <em>measured</em> skill, not innate talent.</div>
+        </article>
+
+        <article class="step" id="s4">
+          <span class="stepnum">Step 04 · Not talent</span>
+          <h3>The gap is months, not genes.</h3>
+          <p>Plot measured skill against age‑in‑months inside the squad and a slope appears: <strong>older children test better.</strong> But in our synthetic pool, latent talent is drawn identically for every child regardless of birthday. The slope a coach reads as “talent” is <em>age</em>, not a hidden talent pool.</p>
+          <div class="annot"><span class="tag">What a scout can’t see</span>Measured‑skill slope ≈ <span class="num" id="s4raw">—</span> pts/mo. Slope of <em>latent talent</em> vs. age ≈ <span class="num" id="s4ctl">—</span>. The signal read as “talent” is partly age.</div>
+        </article>
+
+        <article class="step" id="s5">
+          <span class="stepnum">Step 05 · It fades</span>
+          <h3>By adulthood, the advantage washes out.</h3>
+          <p>The bias is strongest in the youngest squads, where months of extra growth are a big share of total development, and shrinks as everyone grows up. The <em>stream</em> on the right tracks quarter shares across age bands — <span class="tnum">U9 → Pro</span>. Q1 starts inflated and converges toward 25%.</p>
+          <div class="annot"><span class="tag">The arc</span>Q1 share at U9 ≈ <span class="num" id="s5u9">—</span> · at Pro ≈ <span class="num" id="s5pro">—</span>. The edge is loudest exactly where selection decisions are earliest.</div>
+        </article>
+
+        <article class="step" id="s6">
+          <span class="stepnum">Step 06 · The remedy</span>
+          <h3>Move the cut‑off. Rotate who is “oldest.”</h3>
+          <p>The bias follows the <strong>cut‑off</strong>, not the child. Shift the season start and the inflated quarter rotates with it — the total is conserved; only <em>who</em> sits in the favoured group changes. And <strong>relative‑age banding</strong> (playing with same‑birth‑month peers) flattens it.</p>
+          <div class="annot"><span class="tag">Try it below</span>The sandbox re‑derives selection live under the same synthetic model. Watch Q1 share fall toward 25% as you move the cut‑off.</div>
+        </article>
+
+      </div>
+
+      <div class="figure" id="storyFigure" aria-hidden="false">
+        <!-- Step 1 figure -->
+        <div class="figcard" data-fig="1">
+          <h3>Uniform births, uneven squads</h3>
+          <p class="sub small">U‑13 · 3,200 synthetic children · cut‑off marked</p>
+          <div class="canvas-box" style="aspect-ratio:1.35/1"><canvas id="n1" role="img" aria-label="Calendar ring of evenly distributed synthetic births with a cut-off line."></canvas></div>
+          <p class="cap">Oldest quarter = Q1. Every day is equally likely.</p>
+        </div>
+        <!-- Step 2 figure -->
+        <div class="figcard" data-fig="2" style="display:none">
+          <h3>Raw calendar vs. retained</h3>
+          <p class="sub small">Same pool, two filters</p>
+          <div class="canvas-box" style="aspect-ratio:1.35/1"><canvas id="n2" role="img" aria-label="Calendar ring comparing raw births with elite-retained players; the oldest quarter thickens."></canvas></div>
+          <p class="cap">Dashed ring = raw births. Solid = elite retained. Q1 thickens.</p>
+        </div>
+        <!-- Step 3 figure -->
+        <div class="figcard" data-fig="3" style="display:none">
+          <h3>The funnel, by quarter</h3>
+          <p class="sub small">Share of each quarter surviving each gate</p>
+          <div class="canvas-box" style="aspect-ratio:1.25/1"><canvas id="n3" role="img" aria-label="Stacked funnel showing quarter shares at registered, selected and elite stages."></canvas></div>
+          <p class="cap">Computed live from synthetic retention.</p>
+        </div>
+        <!-- Step 4 figure -->
+        <div class="figcard" data-fig="4" style="display:none">
+          <h3>Measured skill vs. age‑in‑months</h3>
+          <p class="sub small">U‑13 · colour = birth quarter · live regression</p>
+          <div class="canvas-box" style="aspect-ratio:1.35/1"><canvas id="n4" role="img" aria-label="Scatter plot of measured skill against age in months within the squad, coloured by birth quarter, with a regression line."></canvas></div>
+          <p class="cap">Slope recomputed live. Colour shows it’s structure, not a new talent pool.</p>
+        </div>
+        <!-- Step 5 figure -->
+        <div class="figcard" data-fig="5" style="display:none">
+          <h3>Quarter share across age bands</h3>
+          <p class="sub small">U9 → Pro · elite stage</p>
+          <div class="canvas-box" style="aspect-ratio:1.25/1"><canvas id="n5" role="img" aria-label="Stacked area stream of birth-quarter shares across age bands, converging toward equal shares at professional level."></canvas></div>
+          <p class="cap">Q1 inflated early, converging to 25%.</p>
+        </div>
+        <!-- Step 6 figure -->
+        <div class="figcard" data-fig="6" style="display:none">
+          <h3>Where the oldest quarter sits</h3>
+          <p class="sub small">Rotate the cut‑off, rotate the advantage</p>
+          <div class="canvas-box" style="aspect-ratio:1.35/1"><canvas id="n6" role="img" aria-label="Calendar ring with a rotatable cut-off; the favoured oldest quarter rotates around the year."></canvas></div>
+          <p class="cap">The advantage follows the cut‑off. No new talent created.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= EXPLORER ================= -->
+<section id="explore" aria-labelledby="explore-h">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="kicker">Explore the evidence</p>
+      <h2 id="explore-h">Four linked views, one pool</h2>
+      <p class="lede">Filter or brush any view and every other view updates. <strong>Nothing is a table in disguise.</strong> Use keyboard, mouse or touch. Open the <a href="#table">data table</a> and export CSV below.</p>
+    </div>
+
+    <div class="explorer">
+
+      <!-- Controls -->
+      <div class="controls" role="group" aria-label="Filters">
+        <div class="control">
+          <label for="fBand">Age band</label>
+          <select id="fBand">
+            <option value="all">All bands</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="fStage">Stage</label>
+          <select id="fStage">
+            <option value="registered">Registered</option>
+            <option value="selected" selected>Selected</option>
+            <option value="elite">Elite</option>
+          </select>
+        </div>
+        <div class="control" role="group" aria-label="Birth quarters">
+          <span class="mono" style="font-size:.72rem;letter-spacing:.08em;text-transform:uppercase">Quarter</span>
+          <span class="btnrow" id="qToggles"></span>
+        </div>
+        <div class="control">
+          <label for="fSearch">Find</label>
+          <input type="search" id="fSearch" placeholder="id, band, month…" autocomplete="off">
+        </div>
+        <span class="btnrow">
+          <button id="btnReset" type="button" title="Reset all filters (R)">Reset</button>
+          <button id="btnMotion" type="button" aria-pressed="false" title="Toggle reduced motion">Reduced motion</button>
+          <button id="btnSound" type="button" aria-pressed="false" title="Toggle sound (M)">Sound off</button>
+          <button id="btnHelp" type="button" title="Keyboard shortcuts (?)">Shortcuts</button>
+        </span>
+      </div>
+
+      <!-- readout -->
+      <div class="readout" id="readout" aria-live="polite"></div>
+
+      <div class="views">
+
+        <!-- Ring -->
+        <div class="view" id="viewRing">
+          <h3 class="view-h">① The year ring <span class="synthetic-tag" style="padding:.15em .6em">calendar</span></h3>
+          <p class="sub">Births around the year. Click a quarter to filter. With keyboard: <kbd>←</kbd>/<kbd>→</kbd> move cut‑off, <kbd>1‑4</kbd> toggle quarters.</p>
+          <div class="canvas-box" style="aspect-ratio:1.25/1"><canvas id="cRing" tabindex="0" role="img" aria-label="Interactive calendar ring; quarter sectors are toggleable filters; arrow keys move the cut-off."></canvas></div>
+          <div class="legend" id="ringLegend"></div>
+        </div>
+
+        <!-- Swarm -->
+        <div class="view" id="viewSwarm">
+          <h3 class="view-h">② Every child, one dot <span class="synthetic-tag" style="padding:.15em .6em">unit swarm</span></h3>
+          <p class="sub">Each dot a synthetic player, grouped by quarter, sorted by measured skill. <strong>Drag a rectangle</strong> to brush. <kbd>[</kbd>/<kbd>]</kbd> page through, <kbd>Enter</kbd> pins.</p>
+          <div class="canvas-box" style="aspect-ratio:1.25/1"><canvas id="cSwarm" tabindex="0" role="application" aria-label="Swarm of dots, one per player, grouped by birth quarter. Drag to brush a region; keyboard to navigate."></canvas></div>
+          <div class="readout" id="swarmReadout"></div>
+        </div>
+
+        <!-- River -->
+        <div class="view" id="viewRiver">
+          <h3 class="view-h">③ Quarter share stream <span class="synthetic-tag" style="padding:.15em .6em">streamgraph</span></h3>
+          <p class="sub">Share of each quarter per age band. Click a band to filter. Watch Q1 converge to 25%.</p>
+          <div class="canvas-box" style="aspect-ratio:1.25/1"><canvas id="cRiver" tabindex="0" role="img" aria-label="Stacked area stream of quarter shares across age bands; click a band to filter."></canvas></div>
+          <div class="legend" id="riverLegend"></div>
+        </div>
+
+        <!-- Scatter -->
+        <div class="view" id="viewScatter">
+          <h3 class="view-h">④ Skill vs. age‑in‑months <span class="synthetic-tag" style="padding:.15em .6em">scatter + regression</span></h3>
+          <p class="sub">Measured skill against months‑of‑age. <strong>Drag a rectangle</strong> to brush. Live least‑squares. Keyboard: arrows move a crosshair.</p>
+          <div class="canvas-box" style="aspect-ratio:1.25/1"><canvas id="cScatter" tabindex="0" role="img" aria-label="Scatter of measured skill vs age in months coloured by quarter with live regression; drag to brush; arrow keys move a crosshair."></canvas></div>
+          <div class="readout" id="scatterReadout"></div>
+        </div>
+
+      </div>
+
+      <!-- Cutoff sandbox -->
+      <div class="sandbox" id="sandbox">
+        <div class="view">
+          <h3 class="view-h">⑤ What‑if sandbox: move the cut‑off</h3>
+          <p class="sub">Re‑derive quarters, measured skill and selection live under the same synthetic model. Keyboard: focus slider, arrows adjust.</p>
+          <div class="control" style="margin:8px 0 4px">
+            <label for="fCutoff">Cut‑off day of year</label>
+            <input type="range" id="fCutoff" min="0" max="364" step="1" value="0">
+            <span class="mono" id="cutoffLabel">Jan 1</span>
+          </div>
+          <div class="btnrow" style="margin:6px 0 10px">
+            <button type="button" data-cut="0">Jan 1</button>
+            <button type="button" data-cut="90">Apr 1</button>
+            <button type="button" data-cut="181">Jul 1</button>
+            <button type="button" data-cut="273">Oct 1</button>
+            <button type="button" id="btnCutReset">Reset</button>
+          </div>
+          <div class="readout" id="cutoffReadout"></div>
+          <p class="cap small" style="margin-top:10px">Synthetic re‑derivation, not a claim about any real league. A real policy change would need registration‑level data.</p>
+        </div>
+        <div class="view">
+          <h3 class="view-h">Q1 share vs. cut‑off</h3>
+          <p class="sub">Selected‑stage Q1 share as the cut‑off sweeps the year (live).</p>
+          <div class="canvas-box" style="aspect-ratio:1.35/1"><canvas id="cCutoff" tabindex="0" role="img" aria-label="Line showing selected-stage Q1 share as a function of cut-off day; a flat dashed line marks 25 percent; a marker shows the current cut-off."></canvas></div>
+          <div class="readout" id="cutoffSweepReadout"></div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <section id="table" aria-labelledby="table-h" style="padding:22px 0 0;margin-top:8px">
+        <div class="section-head" style="margin-bottom:14px">
+          <p class="kicker">Accessible data table</p>
+          <h3 id="table-h" style="font-size:1.5rem">The same numbers, as rows</h3>
+          <p class="small">Sortable, searchable, keyboard‑navigable. Rows reflect current filters. <kbd>j</kbd>/<kbd>k</kbd> or arrows move; <kbd>T</kbd> jumps here; <kbd>E</kbd> exports CSV.</p>
+        </div>
+        <div class="table-tools">
+          <input type="search" id="tSearch" placeholder="filter rows…" aria-label="Filter table rows" autocomplete="off">
+          <span class="btnrow">
+            <button type="button" id="btnCsv" class="primary" title="Export filtered rows as CSV (E)">Export CSV</button>
+            <button type="button" id="btnCsvAll">Export all</button>
+            <button type="button" id="btnTableToggle" aria-pressed="false">Show only table</button>
+          </span>
+          <span class="small mono" id="tableCount"></span>
+        </div>
+        <div class="table-scroll" id="tableWrap" tabindex="0">
+          <table id="dataTable">
+            <thead><tr id="tableHead"></tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span class="info" id="pageInfo"></span>
+          <span class="btnrow">
+            <button type="button" id="prevPage">← Prev</button>
+            <button type="button" id="nextPage">Next →</button>
+          </span>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= NOTES ================= -->
+<section id="notes" aria-labelledby="notes-h">
+  <div class="wrap" style="max-width:760px">
+    <p class="kicker">How it was made</p>
+    <h2 id="notes-h">Method &amp; honesty</h2>
+    <h3>The synthetic model</h3>
+    <p>Nothing here measures a real child. A seeded PRNG (<span class="mono">mulberry32</span>, seed <span class="mono">20261127</span>) generates <span class="num">22,400</span> synthetic players — <span class="num">3,200</span> per band across <span class="mono">U9, U11, U13, U15, U17, U19, Pro</span>. Birthdays are uniform on a 365‑day year. Each player has a latent talent ~ N(100, 15), a development speed ~ N(1, 0.18), and an age‑group noise term. <strong>Measured skill</strong> = latent talent + a per‑band “relative‑age strength” × development speed × (months‑above‑average‑age) + noise. Selection retains a logistic share toward <em>selected</em> and <em>elite</em>. Per‑band relative‑age strength decays from 0.95 at U9 to 0.04 at Pro — matching the real‑world pattern, and it’s why the insight emerges; it is a modelling assumption, labelled as such.</p>
+    <h3>What’s really going on</h3>
+    <p>The non‑obvious finding isn’t that older children are better. It’s that <strong>selection reads measured skill, and measured skill contains age</strong>. At the youngest ages, months of extra growth are a large share of total development, so coaches’ picks inherit a birthday bias — and each tightened gate amplifies it. Latent talent is distributed identically across quarters; only the <em>measurement</em> and the <em>gate</em> differ. The remedy follows mechanically: moving the cut‑off rotates who is favoured; relative‑age banding removes it.</p>
+    <h3>Controls &amp; access</h3>
+    <p>Keyboard shortcuts (<kbd>?</kbd>), screen‑reader labels, live announcements, focus‑visible styling, full table view, CSV export, <kbd>prefers‑reduced‑motion</kbd> plus a manual toggle, touch brushing, and responsive re‑layout on resize. Preferences are saved locally if storage is available (always guarded). Sound is synthesised in code (Web Audio), off by default.</p>
+    <h3>Craft detail</h3>
+    <p>Look closely at the year ring: a faint inner dashed ring always shows the <em>raw</em> even distribution beneath the filtered one, so you can see exactly what selection added. And in the swarm, every dot keeps its identity across filters — watch the youngest quarter drift away rather than vanish.</p>
+    <p class="small">Built as one self‑contained HTML file. No external assets; fonts from Google Fonts with full offline fallbacks; no libraries. Works from <span class="mono">file://</span> and static hosts.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>The Quarter Ledger</strong> · synthetic data story · seed <span class="mono">20261127</span> · <span class="mono">v1</span></p>
+    <p class="small">Every figure is computed live in your browser. No real people, clubs or leagues. Data generated in code; nothing leaves your device. Fonts via Google Fonts; offline fallbacks included.</p>
+  </div>
+</footer>
+
+<div id="tip" role="tooltip" aria-hidden="true"></div>
+<div class="sr-only" id="live" aria-live="polite" aria-atomic="true"></div>
+
+<!-- Help overlay -->
+<div class="overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpH" hidden>
+  <div class="dialog">
+    <h3 id="helpH">Keyboard shortcuts</h3>
+    <div class="keys">
+      <kbd>?</kbd><span>Toggle this help</span>
+      <kbd>Esc</kbd><span>Close help / clear brush</span>
+      <kbd>1 – 4</kbd><span>Toggle birth quarter Q1–Q4</span>
+      <kbd>A</kbd><span>Show all quarters</span>
+      <kbd>R</kbd><span>Reset filters</span>
+      <kbd>T</kbd><span>Jump to data table</span>
+      <kbd>E</kbd><span>Export filtered CSV</span>
+      <kbd>M</kbd><span>Toggle sound</span>
+      <kbd>C</kbd><span>Clear brush selection</span>
+      <kbd>← →</kbd><span>On ring: move cut‑off · on scatter: move crosshair · on table: cells</span>
+      <kbd>↑ ↓</kbd><span>On scatter: move crosshair · table rows</span>
+      <kbd>j k</kbd><span>Table next / previous row</span>
+      <kbd>[ ]</kbd><span>Swarm: page through dots</span>
+      <kbd>Enter</kbd><span>Swarm: pin dot · table: select row</span>
+    </div>
+    <button type="button" id="helpClose" class="primary">Close</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   THE QUARTER LEDGER — synthetic relative-age-effect data story.
+   Single file. No external assets. Seeded PRNG. No libraries.
+   ========================================================================== */
+(function(){
+'use strict';
+
+/* ---------- small utils ---------- */
+const $  = (s, r) => (r||document).querySelector(s);
+const $$ = (s, r) => Array.prototype.slice.call((r||document).querySelectorAll(s));
+const clamp = (v,a,b) => v<a?a:(v>b?b:v);
+const lerp  = (a,b,t) => a+(b-a)*t;
+const ease  = t => t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
+const TAU   = Math.PI*2;
+
+const PREFERS_REDUCE = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : {matches:false, addEventListener(){}, addListener(){}};
+
+/* safe storage */
+const store = {
+  get(k, d){ try{ const v = window.localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ window.localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- palette ---------- */
+const QCOLORS = ['#B7483B','#C9913A','#3F8578','#41628F'];
+const QNAMES  = ['Q1','Q2','Q3','Q4'];
+const QLONG   = ['Q1 · oldest','Q2','Q3','Q4 · youngest'];
+const PAPER='#F4F1EA', INK='#1A1714', MUTED='#6E655C', KRAFT='#E3DBCD', RULE='#D4CCBE', ACCENT='#B3261E', CARD='#FBF9F4';
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* ---------- seeded RNG ---------- */
+function mulberry32(a){
+  return function(){
+    a|=0; a=a+0x6D2B79F5|0;
+    let t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+function makeGauss(rng){
+  let spare=null;
+  return function(){
+    if(spare!==null){ const v=spare; spare=null; return v; }
+    let u=0,v=0,r=0;
+    do{ u=rng()*2-1; v=rng()*2-1; r=u*u+v*v; }while(r===0||r>=1);
+    const f=Math.sqrt(-2*Math.log(r)/r); spare=v*f; return u*f;
+  };
+}
+
+/* ---------- synthetic data model ---------- */
+const SEED = 20261127;
+const BANDS = [
+  {id:'U9',  label:'U9',  order:0, rae:0.95, noise:9.5},
+  {id:'U11', label:'U11', order:1, rae:0.80, noise:9.0},
+  {id:'U13', label:'U13', order:2, rae:0.62, noise:8.5},
+  {id:'U15', label:'U15', order:3, rae:0.45, noise:8.0},
+  {id:'U17', label:'U17', order:4, rae:0.28, noise:7.5},
+  {id:'U19', label:'U19', order:5, rae:0.14, noise:7.0},
+  {id:'Pro', label:'Pro', order:6, rae:0.04, noise:6.5}
+];
+const N_PER_BAND = 3200;
+const SEL_T=92, SEL_SCALE=7.5, ELITE_T=108, ELITE_SCALE=6.5;
+const DAYS=365, QUARTER=DAYS/4; // 91.25
+
+function dayToMonth(doy){ // 0..364 -> month index 0..11
+  const cuts=[0,31,59,90,120,151,181,212,243,273,304,334,365];
+  for(let m=0;m<12;m++){ if(doy < cuts[m+1]) return m; }
+  return 11;
+}
+function logistic(x){ return 1/(1+Math.exp(-x)); }
+
+function buildData(seed){
+  const rng = mulberry32(seed>>>0);
+  const g = makeGauss(rng);
+  const recs=[];
+  let id=0;
+  for(let bi=0; bi<BANDS.length; bi++){
+    const band=BANDS[bi];
+    for(let i=0;i<N_PER_BAND;i++){
+      const doy=Math.floor(rng()*DAYS);
+      const talent=clamp(100+g()*15, 55, 150);
+      const devSpeed=clamp(1+g()*0.18, 0.35, 1.7);
+      recs.push({
+        id: id++,
+        band: band.id, bandIdx: bi,
+        doy: doy,
+        birthMonth: dayToMonth(doy),
+        talent: talent,
+        devSpeed: devSpeed,
+        eps: g()*band.noise,      // stored measurement noise
+        uSel: rng(), uElite: rng(), // stored uniforms for deterministic retention
+        // derived (filled by derive):
+        quarter:1, daysAfter:0, relAgeMonths:6, measured:100, pSel:0.5, pElite:0.1, selected:false, elite:false
+      });
+    }
+  }
+  return recs;
+}
+
+/* Recompute quarter, relative age, measured skill, retention for a cut-off day. */
+function derive(recs, cutoff){
+  cutoff=((cutoff%DAYS)+DAYS)%DAYS;
+  for(let i=0;i<recs.length;i++){
+    const r=recs[i];
+    const band=BANDS[r.bandIdx];
+    const daysAfter=((r.doy - cutoff) % DAYS + DAYS) % DAYS; // 0..364
+    const quarter=Math.min(4, Math.floor(daysAfter/QUARTER)+1);
+    const relAgeMonths=(DAYS - daysAfter)/30.4375;           // oldest ~12, youngest ~0
+    const strength=band.rae;
+    const measured=r.talent + strength*r.devSpeed*(relAgeMonths-6) + r.eps;
+    const pSel=logistic((measured-SEL_T)/SEL_SCALE);
+    const pElite=logistic((measured-ELITE_T)/ELITE_SCALE);
+    const selected=r.uSel < pSel;
+    const elite=selected && (r.uElite < pElite);
+    r.daysAfter=daysAfter; r.quarter=quarter; r.relAgeMonths=relAgeMonths;
+    r.measured=measured; r.pSel=pSel; r.pElite=pElite; r.selected=selected; r.elite=elite;
+  }
+  return recs;
+}
+
+/* ---------- stats helpers ---------- */
+function quarterShares(list){
+  const c=[0,0,0,0];
+  for(let i=0;i<list.length;i++){ const q=list[i].quarter; if(q>=1&&q<=4) c[q-1]++; }
+  const n=list.length||1;
+  return c.map(v=>v/n);
+}
+function mean(list, fn){ if(!list.length) return 0; let s=0; for(let i=0;i<list.length;i++) s+=fn(list[i]); return s/list.length; }
+function ols(points){ // [{x,y}]
+  const n=points.length;
+  if(n<2) return {slope:0, intercept:0, r:0};
+  let sx=0,sy=0,sxx=0,sxy=0,syy=0;
+  for(let i=0;i<n;i++){ const p=points[i]; sx+=p.x; sy+=p.y; sxx+=p.x*p.x; sxy+=p.x*p.y; syy+=p.y*p.y; }
+  const den=n*sxx-sx*sx;
+  const slope=den===0?0:(n*sxy-sx*sy)/den;
+  const intercept=(sy-slope*sx)/n;
+  const rden=Math.sqrt((n*sxx-sx*sx)*(n*syy-sy*sy));
+  const r=rden===0?0:(n*sxy-sx*sy)/rden;
+  return {slope, intercept, r};
+}
+function fmtPct(v){ return (v*100).toFixed(1)+'%'; }
+function fmtNum(v, d){ return Number(v).toFixed(d===undefined?1:d); }
+
+/* ---------- canvas helpers ---------- */
+function fitCanvas(canvas){
+  const dpr=window.devicePixelRatio||1;
+  const rect=canvas.getBoundingClientRect();
+  const w=Math.max(1, Math.round(rect.width));
+  const h=Math.max(1, Math.round(rect.height));
+  if(canvas.width!==Math.round(w*dpr) || canvas.height!==Math.round(h*dpr)){
+    canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+  }
+  const ctx=canvas.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx, w, h, dpr};
+}
+function roundRect(ctx,x,y,w,h,r){
+  r=Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function clearCanvas(ctx,w,h,bg){ ctx.clearRect(0,0,w,h); if(bg){ ctx.fillStyle=bg; ctx.fillRect(0,0,w,h); } }
+
+/* ---------- tooltip ---------- */
+const tip=$('#tip');
+function showTip(html, x, y){
+  if(!tip) return;
+  tip.innerHTML=html; tip.classList.add('show'); tip.setAttribute('aria-hidden','false');
+  const pad=14, tw=tip.offsetWidth||200, th=tip.offsetHeight||60;
+  let left=x+pad, top=y+pad;
+  if(left+tw>window.innerWidth-8) left=x-tw-pad;
+  if(top+th>window.innerHeight-8) top=y-th-pad;
+  tip.style.left=Math.max(8,left)+'px'; tip.style.top=Math.max(8,top)+'px';
+}
+function hideTip(){ if(tip){ tip.classList.remove('show'); tip.setAttribute('aria-hidden','true'); } }
+
+/* ---------- announcements ---------- */
+function announce(msg){ const el=$('#live'); if(el) el.textContent=msg; }
+
+/* ---------- sound (Web Audio, synthesised) ---------- */
+let actx=null, muted=store.get('tql.muted', true);
+function audio(){ try{ if(!actx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null; actx=new AC(); } if(actx.state==='suspended') actx.resume(); return actx; }catch(e){ return null; } }
+function blip(freq, dur, type, gain){
+  try{
+    if(muted) return;
+    const ctx=audio(); if(!ctx) return;
+    const t=ctx.currentTime;
+    const osc=ctx.createOscillator(), g=ctx.createGain();
+    osc.type=type||'sine'; osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain||0.06, t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+(dur||0.16));
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(t); osc.stop(t+(dur||0.16)+0.02);
+  }catch(e){}
+}
+function soundFilter(){ blip(520,0.12,'triangle',0.05); }
+function soundToggle(on){ blip(on?660:440,0.14,'sine',0.05); }
+
+/* ---------- reduced motion ---------- */
+let reduceMotion = PREFERS_REDUCE.matches || store.get('tql.reduce', false);
+function applyMotionClass(){ document.body.classList.toggle('reduce-motion', reduceMotion); }
+try{ PREFERS_REDUCE.addEventListener('change', function(e){ if(!store.get('tql.reduce',false)){ reduceMotion=e.matches||reduceMotion; applyMotionClass(); renderAll(); } }); }
+catch(e){ try{ PREFERS_REDUCE.addListener(function(){}); }catch(_){} }
+
+/* ============================================================================
+   RENDERERS (hand-built canvas views; no chart libraries)
+   ========================================================================== */
+
+/* ---- Year ring (polar histogram + cut-off + quarter sectors) ---- */
+function drawRing(canvas, list, opts){
+  opts=opts||{};
+  const f=fitCanvas(canvas), ctx=f.ctx, w=f.w, h=f.h;
+  clearCanvas(ctx,w,h, opts.bg===null?null:CARD);
+  const cx=w/2, cy=h/2, R=Math.min(w,h)/2-14, inner=R*0.52;
+  if(w<8||h<8||R<=4||inner<=5) return; // canvas hidden or too small
+  const cutoff=((opts.cutoff||0)%DAYS+DAYS)%DAYS;
+  const bins=72, binW=DAYS/bins;
+  // raw background ring (dashed) if provided
+  const raw=opts.raw||list;
+  const rawCounts=new Array(bins).fill(0);
+  for(let i=0;i<raw.length;i++){ rawCounts[Math.floor(raw[i].doy/binW)%bins]++; }
+  const rawMax=Math.max(1, Math.max.apply(null, rawCounts));
+  // filtered counts
+  const counts=new Array(bins).fill(0);
+  for(let i=0;i<list.length;i++){ counts[Math.floor(list[i].doy/binW)%bins]++; }
+  const max=Math.max(1, Math.max.apply(null, counts));
+  const active=opts.activeQuarters||[1,2,3,4];
+  const angleOfDay=d=> (d/DAYS)*TAU - Math.PI/2 + (cutoff/DAYS)*TAU*0 + opts.rot*TAU; // rot optional
+  const rot=opts.rot||0;
+  const aOf=d=> (d/DAYS)*TAU - Math.PI/2 + rot*TAU;
+
+  // quarter sector tints relative to cut-off
+  for(let q=0;q<4;q++){
+    const startDay=cutoff + q*QUARTER;
+    const a0=aOf(startDay), a1=aOf(startDay+QUARTER);
+    const on=active.indexOf(q+1)>=0;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,R+6,a0,a1); ctx.closePath();
+    ctx.fillStyle=QCOLORS[q]+(on?'14':'07'); ctx.fill();
+    // sector label
+    const mid=aOf(startDay+QUARTER/2);
+    const lr=R+ (opts.showLabels===false?0:0) ;
+    ctx.fillStyle=on?QCOLORS[q]:MUTED;
+    ctx.font='600 11px '+'Inter, system-ui, sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    if(opts.showLabels!==false){
+      const lx=cx+Math.cos(mid)*(R*0.86+ (on?0:0)), ly=cy+Math.sin(mid)*(R*0.86);
+      ctx.fillText(QNAMES[q], lx, ly);
+    }
+  }
+  // raw dashed ring
+  if(opts.showRaw){
+    ctx.setLineDash([2,3]); ctx.strokeStyle=MUTED; ctx.lineWidth=1;
+    for(let i=0;i<bins;i++){
+      const a0=aOf(i*binW), a1=aOf((i+1)*binW);
+      const rr=inner + (R-inner-8)*(rawCounts[i]/rawMax)*0.55;
+      ctx.beginPath(); ctx.arc(cx,cy,rr,a0,a1); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+  // bars
+  for(let i=0;i<bins;i++){
+    const a0=aOf(i*binW)+0.004, a1=aOf((i+1)*binW)-0.004;
+    const len=(R-inner-8)*(counts[i]/max);
+    // which quarter (relative to cut-off)?
+    const dayMid=(i+0.5)*binW;
+    const daysAfter=((dayMid - cutoff)%DAYS+DAYS)%DAYS;
+    const q=Math.min(4, Math.floor(daysAfter/QUARTER)+1);
+    const on=active.indexOf(q)>=0;
+    ctx.fillStyle=QCOLORS[q-1]+(on?'':'40');
+    ctx.beginPath(); ctx.arc(cx,cy,inner+len,a0,a1); ctx.arc(cx,cy,inner,a1,a0,true); ctx.closePath(); ctx.fill();
+  }
+  // inner disc
+  ctx.fillStyle=CARD; ctx.beginPath(); ctx.arc(cx,cy,Math.max(0.5,inner-4),0,TAU); ctx.fill();
+  // cut-off line + handle
+  const ca=aOf(cutoff);
+  ctx.strokeStyle=ACCENT; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(cx+Math.cos(ca)*(inner-6), cy+Math.sin(ca)*(inner-6)); ctx.lineTo(cx+Math.cos(ca)*(R+8), cy+Math.sin(ca)*(R+8)); ctx.stroke();
+  ctx.fillStyle=ACCENT; ctx.beginPath(); ctx.arc(cx+Math.cos(ca)*(R+8), cy+Math.sin(ca)*(R+8), 4.5, 0, TAU); ctx.fill();
+  // month ticks
+  ctx.fillStyle=MUTED; ctx.font='9px '+'Inter, system-ui, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(let m=0;m<12;m++){
+    const day=Math.round(m*DAYS/12);
+    const a=aOf(day);
+    ctx.fillText(MONTHS[m], cx+Math.cos(a)*(inner-13), cy+Math.sin(a)*(inner-13));
+  }
+  // centre text
+  ctx.fillStyle=INK; ctx.font='600 13px Inter, system-ui, sans-serif'; ctx.textAlign='center';
+  ctx.fillText(opts.centerTop||String(list.length), cx, cy-7);
+  ctx.fillStyle=MUTED; ctx.font='9px Inter, system-ui, sans-serif';
+  ctx.fillText(opts.centerSub||'players', cx, cy+9);
+  // remember layout for hit-testing
+  canvas._ring={cx,cy,R,inner,cutoff,bins,binW,rot};
+}
+
+/* ---- Unit swarm ---- */
+function swarmLayout(list, w, h, pad){
+  // group by quarter; sort by measured; pack grid per column
+  const groups=[[],[],[],[]];
+  for(let i=0;i<list.length;i++){ const q=list[i].quarter; if(q>=1&&q<=4) groups[q-1].push(list[i]); }
+  const padX=pad||8;
+  const colW=(w-padX*2)/4;
+  const positions={}; // id -> {x,y}
+  let maxCount=1;
+  for(let q=0;q<4;q++){ if(groups[q].length>maxCount) maxCount=groups[q].length; }
+  const usableH=h-26;
+  const cell=Math.max(1.2, Math.min(colW*0.42, usableH/Math.max(1,maxCount)));
+  const dot=Math.max(0.9, cell*0.72);
+  for(let q=0;q<4;q++){
+    const arr=groups[q].sort((a,b)=>a.measured-b.measured);
+    const perRow=Math.max(1, Math.floor((colW-4)/cell));
+    const totalRows=Math.ceil(arr.length/perRow);
+    const startX=padX+q*colW+(colW-perRow*cell)/2;
+    const vspace=usableH; const startY=18 + Math.max(0,(vspace-totalRows*cell)/2);
+    for(let i=0;i<arr.length;i++){
+      const row=Math.floor(i/perRow), col=i%perRow;
+      positions[arr[i].id]={ x:startX+col*cell+cell/2, y:startY+row*cell+cell/2 };
+    }
+  }
+  return {positions, groups, colW, padX, cell, dot};
+}
+
+/* particles for animated swarm */
+let particles=new Map(); // id -> {x,y,a,tx,ty,ta}
+let swarmAnimating=false;
+let swarmFilteredIds=new Set();
+let swarmPinnedId=null;
+let swarmBrushIds=new Set();
+let swarmCursor=0;
+
+function swarmSetTargets(canvas, list){
+  const rect=canvas.getBoundingClientRect();
+  const w=Math.max(1,rect.width), h=Math.max(1,rect.height);
+  const layout=swarmLayout(list, w, h, 8);
+  const keep=new Set();
+  swarmFilteredIds=new Set();
+  // ensure particles for all known ids once
+  for(let i=0;i<DATA.length;i++){ const id=DATA[i].id; if(!particles.has(id)) particles.set(id,{x:w/2,y:h+10,a:0,tx:w/2,ty:h+10,ta:0}); }
+  for(const id in layout.positions){ /* nothing */ }
+  // assign targets for filtered
+  for(let i=0;i<list.length;i++){ const id=list[i].id; keep.add(id); swarmFilteredIds.add(id); }
+  const pos=layout.positions;
+  particles.forEach(function(p,id){
+    if(keep.has(id) && pos[id]){ p.tx=pos[id].x; p.ty=pos[id].y; p.ta=1; }
+    else { p.ta=0; }
+  });
+  canvas._swarmLayout=layout;
+  swarmAnimating=true;
+}
+
+function drawSwarm(canvas){
+  const f=fitCanvas(canvas), ctx=f.ctx, w=f.w, h=f.h;
+  clearCanvas(ctx,w,h,CARD);
+  if(w<8||h<8) return;
+  const layout=canvas._swarmLayout;
+  // column headers + separators
+  ctx.font='600 11px Inter, system-ui, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='top';
+  for(let q=0;q<4;q++){
+    const cx=8+q*((w-16)/4)+((w-16)/4)/2;
+    ctx.fillStyle=QCOLORS[q]; ctx.fillText(QNAMES[q], cx, 3);
+    if(q>0){ ctx.strokeStyle=RULE; ctx.beginPath(); ctx.moveTo(8+q*((w-16)/4),14); ctx.lineTo(8+q*((w-16)/4),h); ctx.stroke(); }
+  }
+  const dot=(layout&&layout.dot)||2;
+  const brushed=swarmBrushIds;
+  // batch dots into Path2D; 4 quarters × 4 alpha buckets; brushed-out dots go to a dim layer
+  const NB=4;
+  const paths=[]; for(let i=0;i<4*NB;i++) paths.push(new Path2D());
+  const dimPaths=[new Path2D(),new Path2D(),new Path2D(),new Path2D()];
+  const outlines=new Path2D();
+  particles.forEach(function(p,id){
+    if(p.a<0.01) return;
+    const r=DATA[id]; const q=clamp((r.quarter-1)||0,0,3);
+    const on=!brushed.size || brushed.has(id);
+    const a=clamp(p.a,0,1);
+    if(!on){ dimPaths[q].moveTo(p.x+dot,p.y); dimPaths[q].arc(p.x,p.y,dot,0,TAU); }
+    else { const b=Math.min(NB-1, Math.floor(a*NB)); paths[q*NB+b].moveTo(p.x+dot,p.y); paths[q*NB+b].arc(p.x,p.y,dot,0,TAU); }
+    if(swarmPinnedId===id || (brushed.size&&brushed.has(id))){ outlines.moveTo(p.x+dot+2.5,p.y); outlines.arc(p.x,p.y,dot+2.5,0,TAU); }
+  });
+  // dim brushed-out first
+  for(let q=0;q<4;q++){ ctx.fillStyle=QCOLORS[q]; ctx.globalAlpha=0.18; ctx.fill(dimPaths[q]); }
+  // bright by bucket
+  for(let q=0;q<4;q++){
+    ctx.fillStyle=QCOLORS[q];
+    for(let b=0;b<NB;b++){ ctx.globalAlpha=(b+0.5)/NB; ctx.fill(paths[q*NB+b]); }
+  }
+  ctx.globalAlpha=1;
+  // outlines
+  ctx.strokeStyle=ACCENT; ctx.lineWidth=1.5; ctx.stroke(outlines);
+  // brush rect
+  if(canvas._brush){
+    const b=canvas._brush;
+    ctx.strokeStyle=ACCENT; ctx.fillStyle=ACCENT+'18'; ctx.lineWidth=1.5;
+    ctx.setLineDash([4,3]);
+    ctx.fillRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0); ctx.strokeRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);
+    ctx.setLineDash([]);
+  }
+  // keyboard cursor
+  if(document.activeElement===canvas && swarmCursorId!==null){
+    const p=particles.get(swarmCursorId);
+    if(p && p.a>0.01){ ctx.strokeStyle=INK; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(p.x,p.y,dot+4,0,TAU); ctx.stroke(); }
+  }
+}
+let swarmCursorId=null;
+
+/* ---- River / streamgraph ---- */
+function drawRiver(canvas, list, opts){
+  opts=opts||{};
+  const f=fitCanvas(canvas), ctx=f.ctx, w=f.w, h=f.h;
+  clearCanvas(ctx,w,h,CARD);
+  if(w<8||h<8) return;
+  const padL=8, padR=8, padT=18, padB=26;
+  const iw=w-padL-padR, ih=h-padT-padB;
+  // per-band shares for current stage subset `list`
+  const series=BANDS.map(b=>{
+    const sub=list.filter(r=>r.bandIdx===b.order);
+    return quarterShares(sub);
+  });
+  const n=BANDS.length;
+  // stacked areas ordered Q1..Q4, smoothed centres; build y0/y1 per band
+  // simple symmetric stream centering
+  const totals=series.map(s=>s.reduce((a,b)=>a+b,0)||1);
+  const norm=series.map((s,i)=>s.map(v=>v/totals[i]));
+  // compute stack offsets
+  const y0=norm.map(()=>0), y1=norm.map(()=>0);
+  // layout band columns x positions
+  const xAt=i=> padL + (n===1?iw/2: (i/(n-1))*iw);
+  const activeBand=opts.activeBand; // index or -1
+  // draw areas back-to-front per quarter
+  for(let q=0;q<4;q++){
+    ctx.fillStyle=QCOLORS[q];
+    ctx.beginPath();
+    // top edge
+    for(let i=0;i<n;i++){
+      const below=norm[i].slice(0,q).reduce((a,b)=>a+b,0);
+      const yy=padT + ih - (below + norm[i][q])*ih*0.96 - ih*0.02;
+      if(i===0) ctx.moveTo(xAt(i), yy); else ctx.lineTo(xAt(i), yy);
+    }
+    for(let i=n-1;i>=0;i--){
+      const below=norm[i].slice(0,q).reduce((a,b)=>a+b,0);
+      const yy=padT + ih - below*ih*0.96 - ih*0.02;
+      ctx.lineTo(xAt(i), yy);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  // 25% reference lines
+  ctx.strokeStyle=INK+'30'; ctx.setLineDash([3,3]); ctx.lineWidth=1;
+  for(let k=1;k<4;k++){ const yy=padT+ih - k*0.25*ih*0.96 - ih*0.02; ctx.beginPath(); ctx.moveTo(padL,yy); ctx.lineTo(w-padR,yy); ctx.stroke(); }
+  ctx.setLineDash([]);
+  // band labels + active highlight
+  ctx.font='10px Inter, system-ui, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='top'; ctx.fillStyle=MUTED;
+  for(let i=0;i<n;i++){
+    ctx.fillStyle=(activeBand===i)?ACCENT:MUTED;
+    ctx.fillText(BANDS[i].label, xAt(i), padT+ih+8);
+    if(activeBand===i){ ctx.strokeStyle=ACCENT; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(xAt(i),padT+ih+4); ctx.lineTo(xAt(i),padT+ih+18); ctx.stroke(); }
+  }
+  // title quarter chips top
+  canvas._river={padL,padR,padT,ih,n,xAt:null};
+  canvas._river.xs=[]; for(let i=0;i<n;i++) canvas._river.xs.push(xAt(i));
+}
+
+/* ---- Scatter ---- */
+function scatterDomain(list){
+  let minY=Infinity,maxY=-Infinity;
+  for(let i=0;i<list.length;i++){ const v=list[i].measured; if(v<minY)minY=v; if(v>maxY)maxY=v; }
+  if(!isFinite(minY)){minY=60;maxY=140;}
+  const pad=(maxY-minY)*0.06||4;
+  return {x0:0,x1:12.4,y0:minY-pad,y1:maxY+pad};
+}
+function drawScatter(canvas, list, opts){
+  opts=opts||{};
+  const f=fitCanvas(canvas), ctx=f.ctx, w=f.w, h=f.h;
+  clearCanvas(ctx,w,h,CARD);
+  if(w<8||h<8) return;
+  const padL=38,padR=10,padT=12,padB=30;
+  const iw=w-padL-padR, ih=h-padT-padB;
+  // domain from full filtered list passed in `list`; brush applied separately via opts.brushSet
+  const dom=scatterDomain(list);
+  const xAt=v=> padL + (clamp(v,dom.x0,dom.x1)-dom.x0)/(dom.x1-dom.x0)*iw;
+  const yAt=v=> padT + ih - (clamp(v,dom.y0,dom.y1)-dom.y0)/(dom.y1-dom.y0)*ih;
+  // grid
+  ctx.strokeStyle=RULE; ctx.lineWidth=1; ctx.font='9px Inter, system-ui, sans-serif'; ctx.fillStyle=MUTED;
+  for(let gx=0;gx<=12;gx+=3){ const X=xAt(gx); ctx.beginPath(); ctx.moveTo(X,padT); ctx.lineTo(X,padT+ih); ctx.stroke(); ctx.textAlign='center'; ctx.textBaseline='top'; ctx.fillText(gx+'mo',X,padT+ih+8); }
+  const yticks=5;
+  for(let t=0;t<=yticks;t++){ const val=dom.y0+(dom.y1-dom.y0)*t/yticks; const Y=yAt(val); ctx.beginPath(); ctx.moveTo(padL,Y); ctx.lineTo(padL+iw,Y); ctx.stroke(); ctx.textAlign='right'; ctx.textBaseline='middle'; ctx.fillText(val.toFixed(0), padL-5, Y); }
+  // 6-month mean line
+  const xm=xAt(6); ctx.strokeStyle=INK+'25'; ctx.setLineDash([4,3]); ctx.beginPath(); ctx.moveTo(xm,padT); ctx.lineTo(xm,padT+ih); ctx.stroke(); ctx.setLineDash([]);
+  // axis titles
+  ctx.fillStyle=MUTED; ctx.font='10px Inter, system-ui, sans-serif'; ctx.textAlign='center';
+  ctx.fillText('age in months above squad average', padL+iw/2, h-8);
+  ctx.save(); ctx.translate(9,padT+ih/2); ctx.rotate(-Math.PI/2); ctx.fillText('measured skill',0,0); ctx.restore();
+  // points
+  const brushSet=opts.brushSet||null;
+  const cap=Math.min(list.length, 6000);
+  const stride=list.length>cap?Math.ceil(list.length/cap):1;
+  for(let i=0;i<list.length;i+=stride){
+    const r=list[i];
+    const on=!brushSet||brushSet.has(r.id);
+    ctx.globalAlpha=on?0.5:0.08;
+    ctx.fillStyle=QCOLORS[r.quarter-1];
+    ctx.beginPath(); ctx.arc(xAt(r.relAgeMonths), yAt(r.measured), 1.7, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  // regression on (brushed or full) list
+  const pts=(brushSet? list.filter(r=>brushSet.has(r.id)) : list).map(r=>({x:r.relAgeMonths, y:r.measured}));
+  const reg=ols(pts);
+  ctx.strokeStyle=INK; ctx.lineWidth=1.8;
+  ctx.beginPath();
+  const xa=dom.x0, xb=dom.x1;
+  ctx.moveTo(xAt(xa), yAt(reg.intercept+reg.slope*xa));
+  ctx.lineTo(xAt(xb), yAt(reg.intercept+reg.slope*xb));
+  ctx.stroke();
+  // controlled slope: regress residuals within quarter... compute slope holding quarter constant (simple: mean-centre per quarter then OLS)
+  const byQ=[[],[],[],[]];
+  pts.forEach(p=>{});
+  // rebuild with quarter
+  const ptsQ=(brushSet? list.filter(r=>brushSet.has(r.id)) : list);
+  const cx=mean(ptsQ,r=>r.relAgeMonths), cy=mean(ptsQ,r=>r.measured);
+  // quarter-centred
+  const qMeanX=[0,0,0,0],qMeanY=[0,0,0,0],qN=[0,0,0,0];
+  ptsQ.forEach(r=>{ const q=r.quarter-1; qMeanX[q]+=r.relAgeMonths; qMeanY[q]+=r.measured; qN[q]++; });
+  for(let q=0;q<4;q++){ if(qN[q]){ qMeanX[q]/=qN[q]; qMeanY[q]/=qN[q]; } }
+  const centred=ptsQ.map(r=>({x:r.relAgeMonths-qMeanX[r.quarter-1], y:r.measured-qMeanY[r.quarter-1]}));
+  const regC=ols(centred);
+  // latent talent slope vs age (should be ~0 in our synthetic model)
+  const regTalent=ols(ptsQ.map(r=>({x:r.relAgeMonths, y:r.talent})));
+  // brush rect
+  if(canvas._brush){
+    const b=canvas._brush;
+    ctx.strokeStyle=ACCENT; ctx.fillStyle=ACCENT+'18'; ctx.lineWidth=1.5; ctx.setLineDash([4,3]);
+    ctx.fillRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0); ctx.strokeRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0); ctx.setLineDash([]);
+  }
+  // keyboard crosshair
+  if(opts.crosshair && document.activeElement===canvas){
+    const X=xAt(opts.crosshair.x), Y=yAt(opts.crosshair.y);
+    ctx.strokeStyle=ACCENT; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(X,padT); ctx.lineTo(X,padT+ih); ctx.moveTo(padL,Y); ctx.lineTo(padL+iw,Y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=ACCENT; ctx.beginPath(); ctx.arc(X,Y,3,0,TAU); ctx.fill();
+  }
+  canvas._scatter={padL,padR,padT,ih,iw,dom,xAt,yAt,slope:reg.slope,intercept:reg.intercept,r:reg.r,slopeCtl:regC.slope,slopeTalent:regTalent.slope,n:pts.length};
+}
+
+/* ---------- number tween ---------- */
+const numTweens=[];
+function setNum(el, to, fmt){
+  if(!el) return;
+  fmt=fmt||(v=>String(Math.round(v)));
+  const from=parseFloat(el.dataset.val||el.textContent)||0;
+  if(reduceMotion || !isFinite(to)){ el.textContent=fmt(to); el.dataset.val=to; return; }
+  // remove existing tween for el
+  for(let i=numTweens.length-1;i>=0;i--){ if(numTweens[i].el===el) numTweens.splice(i,1); }
+  numTweens.push({el, from, to, fmt, start:performance.now(), dur:420, last:null});
+  el.dataset.val=to;
+}
+
+/* ---------- application state ---------- */
+const DATA = buildData(SEED);
+derive(DATA, 0);
+const CURRENT = DATA; // we filter views; derive mutates in place
+
+let state = {
+  band:'all',
+  stage:'selected',
+  quarters:[1,2,3,4],
+  search:'',
+  cutoff: store.get('tql.cutoff', 0)||0,
+  brush: null,            // {view, ids:Set} or {view:'scatter', set:Set}
+  brushedIds: new Set(),  // linked brush subset (global)
+  sortKey:'id', sortDir:1, page:0, pageSize:50, tableSearch:'',
+  tableOnly:false
+};
+
+let filtered=[];
+
+function passesStage(r){
+  if(state.stage==='selected') return r.selected;
+  if(state.stage==='elite') return r.elite;
+  return true;
+}
+function recomputeFiltered(){
+  const q=state.quarters;
+  const search=state.search.trim().toLowerCase();
+  const brushed=state.brushedIds;
+  filtered=CURRENT.filter(function(r){
+    if(state.band!=='all' && r.band!==state.band) return false;
+    if(!passesStage(r)) return false;
+    if(q.length && q.indexOf(r.quarter)<0) return false;
+    if(brushed.size && !brushed.has(r.id)) return false;
+    if(search){
+      const hay=(r.id+' '+r.band+' '+QNAMES[r.quarter-1]+' '+MONTHS[r.birthMonth]+' '+r.birthMonth+' '+(r.selected?'selected':'')+' '+(r.elite?'elite':'')).toLowerCase();
+      if(hay.indexOf(search)<0) return false;
+    }
+    return true;
+  });
+}
+
+/* Stage subset (ignoring quarter filters) used by some views? Keep views on `filtered`. */
+function stageList(){ return CURRENT.filter(passesStage); }
+
+/* ---------- render orchestration ---------- */
+let renderQueued=false;
+function renderAll(){
+  recomputeFiltered();
+  // recompute derived first (cutoff may have changed)
+  derive(CURRENT, state.cutoff);
+  recomputeFiltered();
+  renderReadout();
+  renderRing(); renderSwarmTargets(); renderRiver(); renderScatter(); renderTable(); renderCutoffSweep();
+  updateAnnotations();
+  if(!swarmAnimating) swarmAnimating=true;
+}
+
+function requestRender(){ if(renderQueued) return; renderQueued=true; requestAnimationFrame(function(){ renderQueued=false; renderAll(); }); }
+
+/* canvases */
+const cRing=$('#cRing'), cSwarm=$('#cSwarm'), cRiver=$('#cRiver'), cScatter=$('#cScatter'), cCutoff=$('#cCutoff');
+
+function renderReadout(){
+  const el=$('#readout'); if(!el) return;
+  const shares=quarterShares(filtered);
+  const base=CURRENT.filter(passesStage);
+  const baseShares=quarterShares(base);
+  const inflation=shares[0]-baseShares[0];
+  const n=filtered.length;
+  el.innerHTML =
+    '<span><b>'+n.toLocaleString()+'</b> players in view</span>'+
+    '<span>Q1 <b>'+fmtPct(shares[0])+'</b> (raw '+fmtPct(0.25)+', selected-pool '+fmtPct(baseShares[0])+')</span>'+
+    '<span>Q4 <b>'+fmtPct(shares[3])+'</b></span>'+
+    '<span>Q1 lift <b>'+(inflation>=0?'+':'')+fmtPct(inflation)+'</b></span>'+
+    '<span>stage <b>'+state.stage+'</b></span>'+
+    (state.brushedIds.size? '<span>brushed <b>'+state.brushedIds.size+'</b> <button type="button" id="btnClearBrush" style="padding:2px 8px">clear</button></span>':'');
+  const cb=$('#btnClearBrush'); if(cb) cb.addEventListener('click', clearBrush);
+}
+
+function renderRing(){
+  if(!cRing) return;
+  const base=CURRENT; // raw ring uses full pool filtered by nothing for context? use full pool
+  drawRing(cRing, filtered, {
+    cutoff: state.cutoff,
+    activeQuarters: state.quarters,
+    raw: CURRENT,
+    showRaw: true,
+    centerTop: filtered.length.toLocaleString(),
+    centerSub: 'in view'
+  });
+  // legend
+  const leg=$('#ringLegend');
+  if(leg){
+    leg.innerHTML = QNAMES.map(function(qn,i){
+      const on=state.quarters.indexOf(i+1)>=0;
+      return '<button type="button" class="legend item" data-q="'+(i+1)+'" aria-pressed="'+on+'" style="border:1px solid var(--rule);border-radius:6px;padding:3px 8px;background:transparent;cursor:pointer">'+
+        '<span class="sw" style="background:'+QCOLORS[i]+'"></span>'+QLONG[i]+'</button>';
+    }).join('');
+    $$('#ringLegend button').forEach(function(b){ b.addEventListener('click', function(){ toggleQuarter(+b.dataset.q); }); });
+  }
+}
+
+function renderSwarmTargets(){
+  if(!cSwarm) return;
+  swarmSetTargets(cSwarm, filtered);
+  const ro=$('#swarmReadout');
+  if(ro){
+    ro.innerHTML='<span><b>'+filtered.length.toLocaleString()+'</b> dots</span>'+
+      '<span>mean measured <b>'+fmtNum(mean(filtered,r=>r.measured),1)+'</b></span>'+
+      '<span>mean talent <b>'+fmtNum(mean(filtered,r=>r.talent),1)+'</b></span>'+
+      (swarmBrushIds.size?'<span>brushed <b>'+swarmBrushIds.size+'</b></span>':'');
+  }
+}
+
+function renderRiver(){
+  if(!cRiver) return;
+  // river uses stage list across bands; respect stage + global brushed subset, keep cross-band context
+  const brushed=state.brushedIds;
+  const list=CURRENT.filter(function(r){ return passesStage(r) && (!brushed.size || brushed.has(r.id)); });
+  const activeBand = state.band==='all'?-1: BANDS.findIndex(b=>b.id===state.band);
+  drawRiver(cRiver, list, {activeBand});
+  const leg=$('#riverLegend');
+  if(leg) leg.innerHTML = QNAMES.map(function(qn,i){ return '<span class="item"><span class="sw" style="background:'+QCOLORS[i]+'"></span>'+QLONG[i]+'</span>'; }).join('');
+}
+
+function renderScatter(){
+  if(!cScatter) return;
+  // scatter list: current filtered minus brushed handling; brush on scatter highlights subset
+  const list=filtered;
+  drawScatter(cScatter, list, {brushSet: scatterBrush.size?scatterBrush:null, crosshair: scatterCross});
+  const ro=$('#scatterReadout'); const s=cScatter._scatter;
+  if(ro && s){
+    ro.innerHTML='<span>n=<b>'+s.n+'</b></span>'+
+      '<span>slope <b>'+s.slope.toFixed(3)+'</b> pts/mo</span>'+
+      '<span>latent-talent slope <b>'+(s.slopeTalent||0).toFixed(3)+'</b></span>'+
+      '<span>r <b>'+s.r.toFixed(3)+'</b></span>'+
+      (scatterBrush.size?'<span>brushed <b>'+scatterBrush.size+'</b></span>':'');
+  }
+}
+let scatterBrush=new Set();
+let scatterCross=null;
+
+/* ---------- ring interaction ---------- */
+function ringHitTest(canvas, ev){
+  const L=canvas._ring; if(!L) return null;
+  const rect=canvas.getBoundingClientRect();
+  const x=(ev.clientX-rect.left), y=(ev.clientY-rect.top);
+  const dx=x-L.cx, dy=y-L.cy;
+  const dist=Math.sqrt(dx*dx+dy*dy);
+  if(dist<L.inner-6) return {type:'center'};
+  let ang=Math.atan2(dy,dx)+Math.PI/2 - (L.rot||0)*TAU;
+  // angle measured from cut-off at top
+  let a=ang - (L.cutoff/DAYS)*TAU;
+  a=((a%TAU)+TAU)%TAU;
+  const day=(a/TAU)*DAYS;
+  const daysAfter=day; // relative to cut-off
+  const quarter=Math.min(4, Math.floor(daysAfter/QUARTER)+1);
+  return {type:'sector', quarter};
+}
+function toggleQuarter(q){
+  const i=state.quarters.indexOf(q);
+  if(i>=0){ if(state.quarters.length>1) state.quarters.splice(i,1); }
+  else state.quarters.push(q);
+  state.quarters.sort();
+  soundFilter(); syncQuarterUI(); requestRender(); announce(QNAMES[q-1]+' '+(state.quarters.indexOf(q)>=0?'on':'off'));
+}
+function syncQuarterUI(){
+  $$('#qToggles button').forEach(function(b){ b.setAttribute('aria-pressed', state.quarters.indexOf(+b.dataset.q)>=0?'true':'false'); });
+}
+
+/* ---------- generic brushing on canvas ---------- */
+function attachBrush(canvas, onBrush){
+  let active=false, sx=0, sy=0;
+  function pos(ev){ const r=canvas.getBoundingClientRect(); const cx=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left; const cy=(ev.touches?ev.touches[0].clientY:ev.clientY)-r.top; return {x:cx,y:cy}; }
+  function down(ev){
+    if(ev.button!==undefined && ev.button!==0) return;
+    // don't start brush on ring; handled separately
+    active=true; const p=pos(ev); sx=p.x; sy=p.y; canvas._brush={x0:sx,y0:sy,x1:sx,y1:sy};
+    try{ canvas.setPointerCapture(ev.pointerId); }catch(e){}
+  }
+  function move(ev){
+    if(!active) return;
+    const p=pos(ev); canvas._brush={x0:sx,y0:sy,x1:p.x,y1:p.y};
+    renderScatter(); // light redraw for active canvas
+    if(canvas===cSwarm) drawSwarm(cSwarm);
+    ev.preventDefault();
+  }
+  function up(ev){
+    if(!active) return; active=false;
+    const b=canvas._brush; canvas._brush=null;
+    const moved=b && (Math.abs(b.x1-b.x0)>4 || Math.abs(b.y1-b.y0)>4);
+    if(moved) onBrush(b); else onBrush(null, ev);
+    try{ canvas.releasePointerCapture(ev.pointerId); }catch(e){}
+  }
+  canvas.addEventListener('pointerdown', down);
+  canvas.addEventListener('pointermove', move);
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+}
+
+/* swarm brushing */
+attachBrush(cSwarm, function(b, ev){
+  if(!b){ // click → pin/unpin dot
+    const hit=swarmHitTest(ev); 
+    if(hit){ swarmPinnedId=(swarmPinnedId===hit.id)?null:hit.id; soundToggle(swarmPinnedId!==null); drawSwarm(cSwarm); renderScatter(); }
+    else { if(swarmBrushIds.size){ swarmBrushIds.clear(); applyBrushed(); } }
+    return;
+  }
+  const x0=Math.min(b.x0,b.x1), x1=Math.max(b.x0,b.x1), y0=Math.min(b.y0,b.y1), y1=Math.max(b.y0,b.y1);
+  const ids=new Set();
+  particles.forEach(function(p,id){ if(p.a>0.5 && p.x>=x0&&p.x<=x1&&p.y>=y0&&p.y<=y1) ids.add(id); });
+  swarmBrushIds=ids;
+  // linked: push swarm brush into global filter
+  state.brushedIds=new Set(ids); 
+  applyBrushed();
+  soundFilter();
+});
+
+/* scatter brushing */
+attachBrush(cScatter, function(b, ev){
+  if(!b){
+    // clear scatter brush + linked
+    scatterBrush.clear(); state.brushedIds=new Set(); applyBrushed(); return;
+  }
+  const s=cScatter._scatter; if(!s) return;
+  const x0=Math.min(b.x0,b.x1), x1=Math.max(b.x0,b.x1), y0=Math.min(b.y0,b.y1), y1=Math.max(b.y0,b.y1);
+  // invert to data coords
+  const dx0=s.dom.x0+(x0-s.padL)/s.iw*(s.dom.x1-s.dom.x0), dx1=s.dom.x0+(x1-s.padL)/s.iw*(s.dom.x1-s.dom.x0);
+  const dy1=s.dom.y0+(s.padT+s.ih-y0)/s.ih*(s.dom.y1-s.dom.y0), dy0=s.dom.y0+(s.padT+s.ih-y1)/s.ih*(s.dom.y1-s.dom.y0);
+  const ids=new Set();
+  filtered.forEach(function(r){ if(r.relAgeMonths>=dx0&&r.relAgeMonths<=dx1&&r.measured>=dy0&&r.measured<=dy1) ids.add(r.id); });
+  scatterBrush=ids;
+  // linked: scatter brush narrows other views
+  state.brushedIds=new Set(ids); 
+  applyBrushed(); soundFilter();
+});
+
+function applyBrushed(){ requestRender(); announce(state.brushedIds.size? state.brushedIds.size+' selected, linked across views':'selection cleared'); }
+function clearBrush(){ state.brushedIds=new Set(); swarmBrushIds.clear(); scatterBrush.clear(); swarmPinnedId=null; requestRender(); announce('selection cleared'); }
+
+function swarmHitTest(ev){
+  if(!cSwarm) return null;
+  const r=cSwarm.getBoundingClientRect();
+  const x=(ev.clientX-r.left), y=(ev.clientY-r.top);
+  let best=null, bestD=9;
+  particles.forEach(function(p,id){ if(p.a<0.5)return; const d=Math.hypot(p.x-x,p.y-y); if(d<bestD){bestD=d;best=id;} });
+  if(best===null) return null;
+  return DATA[best];
+}
+
+/* ---------- ring events ---------- */
+if(cRing){
+  cRing.addEventListener('click', function(ev){ const hit=ringHitTest(cRing, ev); if(hit&&hit.type==='sector') toggleQuarter(hit.quarter); });
+  cRing.addEventListener('keydown', function(ev){
+    if(ev.key==='ArrowLeft'){ state.cutoff=(state.cutoff-5+DAYS)%DAYS; syncCutoffUI(); requestRender(); ev.preventDefault(); }
+    else if(ev.key==='ArrowRight'){ state.cutoff=(state.cutoff+5+DAYS)%DAYS; syncCutoffUI(); requestRender(); ev.preventDefault(); }
+    else if(['1','2','3','4'].indexOf(ev.key)>=0){ toggleQuarter(+ev.key); ev.preventDefault(); }
+  });
+  // hover tooltip on ring
+  cRing.addEventListener('pointermove', function(ev){ const hit=ringHitTest(cRing,ev); if(hit&&hit.type==='sector'){ showTip('<b>'+QNAMES[hit.quarter-1]+'</b> · '+(state.quarters.indexOf(hit.quarter)>=0?'on':'off')+'<span class="t">click / press '+hit.quarter+' to toggle</span>', ev.clientX, ev.clientY); } else hideTip(); });
+  cRing.addEventListener('pointerleave', hideTip);
+}
+
+/* scatter keyboard crosshair */
+if(cScatter){
+  cScatter.addEventListener('keydown', function(ev){
+    const s=cScatter._scatter; if(!s) return;
+    if(!scatterCross) scatterCross={x:6,y:(s.dom.y0+s.dom.y1)/2};
+    const stepX=ev.shiftKey?1:0.5, stepY=ev.shiftKey?4:1;
+    if(ev.key==='ArrowLeft'){ scatterCross.x=clamp(scatterCross.x-stepX,s.dom.x0,s.dom.x1); }
+    else if(ev.key==='ArrowRight'){ scatterCross.x=clamp(scatterCross.x+stepX,s.dom.x0,s.dom.x1); }
+    else if(ev.key==='ArrowUp'){ scatterCross.y=clamp(scatterCross.y+stepY,s.dom.y0,s.dom.y1); }
+    else if(ev.key==='ArrowDown'){ scatterCross.y=clamp(scatterCross.y-stepY,s.dom.y0,s.dom.y1); }
+    else return;
+    ev.preventDefault(); renderScatter();
+  });
+  // hover tooltip
+  cScatter.addEventListener('pointermove', function(ev){
+    if(cScatter._brush) return;
+    const s=cScatter._scatter; if(!s) return;
+    const r=cScatter.getBoundingClientRect(); const mx=ev.clientX-r.left, my=ev.clientY-r.top;
+    let best=null,bd=8;
+    filtered.forEach(function(rec){ const X=s.xAt(rec.relAgeMonths),Y=s.yAt(rec.measured); const d=Math.hypot(X-mx,Y-my); if(d<bd){bd=d;best=rec;} });
+    if(best) showTip(playerTip(best), ev.clientX, ev.clientY); else hideTip();
+  });
+  cScatter.addEventListener('pointerleave', hideTip);
+}
+function playerTip(r){
+  return '<span class="t">#'+r.id+' · '+r.band+' · '+QNAMES[r.quarter-1]+' · born '+MONTHS[r.birthMonth]+' (day '+r.doy+')</span>'+
+    'measured <b>'+r.measured.toFixed(1)+'</b> · talent <b>'+r.talent.toFixed(1)+'</b><br>'+
+    'age <b>'+r.relAgeMonths.toFixed(1)+'</b> mo above avg · '+(r.elite?'elite':r.selected?'selected':'not retained');
+}
+
+/* swarm hover tooltip + keyboard paging */
+if(cSwarm){
+  cSwarm.addEventListener('pointermove', function(ev){ if(cSwarm._brush) return; const hit=swarmHitTest(ev); if(hit) showTip(playerTip(hit), ev.clientX, ev.clientY); else hideTip(); });
+  cSwarm.addEventListener('pointerleave', hideTip);
+  cSwarm.addEventListener('keydown', function(ev){
+    const arr=filtered; if(!arr.length) return;
+    if(ev.key==='['){ swarmCursor=(swarmCursor-1+arr.length)%arr.length; setSwarmCursor(arr); ev.preventDefault(); }
+    else if(ev.key===']'){ swarmCursor=(swarmCursor+1)%arr.length; setSwarmCursor(arr); ev.preventDefault(); }
+    else if(ev.key==='Enter'){ const r=arr[swarmCursor]; if(r){ swarmPinnedId=(swarmPinnedId===r.id)?null:r.id; drawSwarm(cSwarm); renderScatter(); } ev.preventDefault(); }
+    else if(ev.key==='ArrowRight'){ swarmCursor=(swarmCursor+1)%arr.length; setSwarmCursor(arr); ev.preventDefault(); }
+    else if(ev.key==='ArrowLeft'){ swarmCursor=(swarmCursor-1+arr.length)%arr.length; setSwarmCursor(arr); ev.preventDefault(); }
+  });
+}
+function setSwarmCursor(arr){ swarmCursorId=arr[swarmCursor].id; drawSwarm(cSwarm); announce(playerTip(arr[swarmCursor]).replace(/<[^>]+>/g,'')); }
+
+/* river click → filter band */
+if(cRiver){
+  cRiver.addEventListener('click', function(ev){
+    const L=cRiver._river; if(!L) return;
+    const r=cRiver.getBoundingClientRect(); const x=ev.clientX-r.left;
+    // nearest band
+    let best=-1,bd=1e9; L.xs.forEach(function(xx,i){ const d=Math.abs(xx-x); if(d<bd){bd=d;best=i;} });
+    if(best>=0 && bd<L.padL+L.padR+30){
+      const id=BANDS[best].id;
+      state.band = (state.band===id)?'all':id;
+      $('#fBand').value=state.band; requestRender(); soundFilter(); announce('band '+state.band);
+    }
+  });
+  cRiver.addEventListener('pointermove', function(ev){
+    const L=cRiver._river; if(!L) return; const r=cRiver.getBoundingClientRect(); const x=ev.clientX-r.left;
+    let best=-1,bd=1e9; L.xs.forEach(function(xx,i){ const d=Math.abs(xx-x); if(d<bd){bd=d;best=i;} });
+    if(best>=0){ showTip('<b>'+BANDS[best].label+'</b><span class="t">click to filter band</span>', ev.clientX, ev.clientY); } else hideTip();
+  });
+  cRiver.addEventListener('pointerleave', hideTip);
+}
+
+/* ---------- annotations (live numbers) ---------- */
+function updateAnnotations(){
+  const u13=CURRENT.filter(r=>r.band==='U13');
+  const elite=u13.filter(r=>r.elite);
+  const sel=u13.filter(r=>r.selected);
+  const reg=CURRENT.filter(r=>r.band==='U13'&&passesStage(r));
+  // s2
+  const s2=$('#s2elite'); if(s2){ const v=quarterShares(elite)[0]*100; setNum(s2, v, x=>x.toFixed(1)+'%'); }
+  // s3 readouts already in narrative; nothing dynamic required but fill s4
+  const scatterPts=reg.map(r=>({x:r.relAgeMonths,y:r.measured}));
+  const raw=ols(scatterPts);
+  // latent-talent slope vs age (≈0 by construction in our synthetic model)
+  const talent=ols(reg.map(r=>({x:r.relAgeMonths,y:r.talent})));
+  const s4r=$('#s4raw'); if(s4r) setNum(s4r, raw.slope, x=>x.toFixed(3));
+  const s4c=$('#s4ctl'); if(s4c) setNum(s4c, talent.slope, x=>x.toFixed(3));
+  // s5
+  const u9=CURRENT.filter(r=>r.band==='U9'&&r.elite);
+  const pro=CURRENT.filter(r=>r.band==='Pro'&&r.elite);
+  const s5u9=$('#s5u9'); if(s5u9){ const v=quarterShares(u9)[0]*100; setNum(s5u9, v, x=>x.toFixed(1)+'%'); }
+  const s5p=$('#s5pro'); if(s5p){ const v=quarterShares(pro)[0]*100; setNum(s5p, v, x=>x.toFixed(1)+'%'); }
+}
+
+/* ---------- cutoff sandbox ---------- */
+function syncCutoffUI(){
+  const sl=$('#fCutoff'); if(sl) sl.value=state.cutoff;
+  const lab=$('#cutoffLabel'); if(lab) lab.textContent=cutoffLabel(state.cutoff);
+}
+function cutoffLabel(day){
+  // map day 0..364 to a month/day in a non-leap year
+  const cuts=[0,31,59,90,120,151,181,212,243,273,304,334];
+  let m=0; for(let i=0;i<12;i++){ if(day>=cuts[i]) m=i; }
+  const dom=day-(cuts[m]||0)+1;
+  return MONTHS[m]+' '+dom;
+}
+function renderCutoffSweep(){
+  if(!cCutoff) return;
+  // compute Q1 share across sweep of cut-offs for selected stage, without mutating DATA...
+  // We re-derive a copy lightweight: sample. To avoid clobbering DATA derived state, snapshot & restore.
+  const snap=CURRENT.map(r=>({q:r.quarter,da:r.daysAfter,ra:r.relAgeMonths,m:r.measured,ps:r.pSel,pe:r.pElite,s:r.selected,e:r.elite}));
+  const steps=48, pts=[];
+  const base=state.cutoff;
+  for(let k=0;k<steps;k++){
+    const cut=Math.round(k*DAYS/steps);
+    derive(CURRENT, cut);
+    const sel=CURRENT.filter(passesStage);
+    pts.push({cut, q1:quarterShares(sel)[0]});
+  }
+  // restore current derive
+  derive(CURRENT, base);
+  // draw
+  const f=fitCanvas(cCutoff), ctx=f.ctx, w=f.w, h=f.h;
+  clearCanvas(ctx,w,h,CARD);
+  if(w<8||h<8) return;
+  const padL=34,padR=10,padT=12,padB=24, iw=w-padL-padR, ih=h-padT-padB;
+  let max=0.35, min=0.15;
+  pts.forEach(p=>{ if(p.q1>max)max=p.q1; if(p.q1<min)min=p.q1; });
+  min=Math.min(min,0.22); max=Math.max(max,0.28);
+  const xAt=c=>padL+(c/DAYS)*iw, yAt=v=>padT+ih-(v-min)/(max-min)*ih;
+  // axes
+  ctx.strokeStyle=RULE; ctx.lineWidth=1; ctx.font='9px Inter, system-ui, sans-serif'; ctx.fillStyle=MUTED;
+  for(let k=0;k<=4;k++){ const v=min+(max-min)*k/4; const Y=yAt(v); ctx.beginPath();ctx.moveTo(padL,Y);ctx.lineTo(padL+iw,Y);ctx.stroke(); ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText((v*100).toFixed(0)+'%',padL-4,Y); }
+  ctx.textAlign='center';ctx.textBaseline='top';
+  ['Jan','Apr','Jul','Oct'].forEach(function(m,i){ ctx.fillText(m, padL+iw*i/3, padT+ih+7); });
+  // 25% line
+  const y25=yAt(0.25); ctx.strokeStyle=INK+'40'; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.moveTo(padL,y25); ctx.lineTo(padL+iw,y25); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle=MUTED; ctx.textAlign='left'; ctx.fillText('25%', padL+iw-24, y25-11);
+  // curve
+  ctx.strokeStyle=QCOLORS[0]; ctx.lineWidth=2; ctx.beginPath();
+  pts.forEach(function(p,i){ if(i===0)ctx.moveTo(xAt(p.cut),yAt(p.q1)); else ctx.lineTo(xAt(p.cut),yAt(p.q1)); });
+  ctx.stroke();
+  // current marker
+  const cur=quarterShares(CURRENT.filter(passesStage))[0];
+  const X=xAt(base), Y=yAt(clamp(cur,min,max));
+  ctx.fillStyle=ACCENT; ctx.beginPath(); ctx.arc(X,Y,4.5,0,TAU); ctx.fill();
+  ctx.strokeStyle=ACCENT+'55'; ctx.beginPath(); ctx.moveTo(X,padT); ctx.lineTo(X,padT+ih); ctx.stroke();
+  // readout
+  const ro=$('#cutoffSweepReadout');
+  if(ro) ro.innerHTML='<span>current Q1 (selected) <b>'+fmtPct(cur)+'</b></span><span>cut-off <b>'+cutoffLabel(base)+'</b></span><span>range swept <b>'+fmtPct(Math.min.apply(null,pts.map(p=>p.q1)))+' – '+fmtPct(Math.max.apply(null,pts.map(p=>p.q1)))+'</b></span>';
+  const cro=$('#cutoffReadout');
+  if(cro){
+    const sel=CURRENT.filter(passesStage); const sh=quarterShares(sel);
+    cro.innerHTML='<span>Q1 <b>'+fmtPct(sh[0])+'</b></span><span>Q2 <b>'+fmtPct(sh[1])+'</b></span><span>Q3 <b>'+fmtPct(sh[2])+'</b></span><span>Q4 <b>'+fmtPct(sh[3])+'</b></span><span>cut-off <b>'+cutoffLabel(base)+'</b></span>';
+  }
+}
+
+/* ============================================================================
+   SCROLLYTELLING — narrative figures + step reveal
+   ========================================================================== */
+function renderNarrative(){
+  const u13=CURRENT.filter(r=>r.band==='U13');
+  const stageU13Sel=u13.filter(r=>r.selected);
+  // n1: raw U13 ring
+  const n1=$('#n1'); if(n1) drawRing(n1, u13, {cutoff:0, activeQuarters:[1,2,3,4], raw:u13, showRaw:false, centerTop:u13.length.toLocaleString(), centerSub:'U-13'});
+  // n2: raw vs elite
+  const n2=$('#n2'); if(n2){
+    const elite=u13.filter(r=>r.elite);
+    drawRing(n2, elite, {cutoff:0, activeQuarters:[1,2,3,4], raw:u13, showRaw:true, centerTop:elite.length.toLocaleString(), centerSub:'elite'});
+  }
+  // n3: funnel by quarter (static mini)
+  const n3=$('#n3'); if(n3) drawFunnel(n3, u13);
+  // n4: scatter U13
+  const n4=$('#n4'); if(n4) drawScatter(n4, stageU13Sel.length?stageU13Sel:u13, {});
+  // n5: river elite across bands
+  const n5=$('#n5'); if(n5) drawRiver(n5, CURRENT.filter(r=>r.elite), {});
+  // n6: ring with rotation demo — show raw + active Q1 rotated; we render raw ring + note
+  const n6=$('#n6'); if(n6) drawRing(n6, u13, {cutoff: narrativeCutoff, activeQuarters:[1,2,3,4], raw:u13, showRaw:true, centerTop:'Q1→'+QNAMES[Math.floor(((narrativeCutoff%DAYS+DAYS)%DAYS)/QUARTER)%4], centerSub:'rotates'});
+}
+let narrativeCutoff=0;
+
+function drawFunnel(canvas, list){
+  const f=fitCanvas(canvas), ctx=f.ctx, w=f.w, h=f.h;
+  clearCanvas(ctx,w,h,CARD);
+  const stages=[{k:'registered',label:'Registered',fn:()=>true},{k:'selected',label:'Selected',fn:r=>r.selected},{k:'elite',label:'Elite',fn:r=>r.elite}];
+  if(w<8||h<8) return;
+  const padL=46,padR=10,padT=14,padB=26, iw=w-padL-padR, ih=h-padT-padB;
+  const n=stages.length;
+  const barH=Math.min(46, ih/n-14);
+  const xAt=v=>padL+v*iw;
+  // legend
+  ctx.font='10px Inter, system-ui, sans-serif';
+  for(let q=0;q<4;q++){ ctx.fillStyle=QCOLORS[q]; ctx.fillRect(padL+q*46, 2, 9,9); ctx.fillStyle=MUTED; ctx.fillText(QNAMES[q], padL+q*46+12, 10); }
+  stages.forEach(function(st,i){
+    const sub=list.filter(st.fn); const shares=quarterShares(sub); const total=sub.length;
+    const y=padT+18+i*(ih-18)/n + ((ih-18)/n - barH)/2;
+    let acc=0;
+    for(let q=0;q<4;q++){
+      const v=shares[q]; ctx.fillStyle=QCOLORS[q];
+      ctx.fillRect(xAt(acc), y, Math.max(0.5,v*iw), barH); acc+=v;
+    }
+    // label
+    ctx.fillStyle=INK; ctx.font='600 11px Inter, system-ui, sans-serif'; ctx.textAlign='right'; ctx.textBaseline='middle';
+    ctx.fillText(st.label, padL-6, y+barH/2);
+    // n
+    ctx.fillStyle=MUTED; ctx.font='9px Inter, system-ui, sans-serif'; ctx.textAlign='left';
+    ctx.fillText('n='+total, padL+iw*0.5+4, y+barH/2);
+    // Q1 share
+    ctx.textAlign='right'; ctx.fillText('Q1 '+fmtPct(shares[0]), padL+iw-2, y+barH/2+11);
+    ctx.textAlign='left';
+  });
+  // 25% marker
+  ctx.strokeStyle=INK+'40'; ctx.setLineDash([3,3]); const X=xAt(0.25); ctx.beginPath(); ctx.moveTo(X,padT+14); ctx.lineTo(X,padT+ih); ctx.stroke(); ctx.setLineDash([]);
+}
+
+/* scrolly observer */
+function initScrolly(){
+  const figs=$$('.figcard[data-fig]');
+  const steps=$$('.step');
+  const show=function(n){
+    figs.forEach(function(f){ f.style.display = (+f.dataset.fig===n)?'':'none'; });
+    // re-render the now-visible figure
+    requestAnimationFrame(renderNarrative);
+  };
+  if(!('IntersectionObserver' in window)){ steps.forEach(s=>s.classList.add('in-view')); renderNarrative(); return; }
+  let current=1; show(1);
+  const io=new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){
+        e.target.classList.add('in-view');
+        const id=e.target.id; const n=+id.replace('s','');
+        if(n && n!==current){ current=n; show(n); soundFilter(); }
+      }
+    });
+  },{rootMargin:'-45% 0px -45% 0px', threshold:0});
+  steps.forEach(function(s){ io.observe(s); });
+  // also reveal
+  const io2=new IntersectionObserver(function(entries){ entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('in-view'); }); },{threshold:0.15});
+  steps.forEach(function(s){ io2.observe(s); });
+}
+
+/* ============================================================================
+   TABLE
+   ========================================================================== */
+const COLS=[
+  {key:'id', label:'#', num:true},
+  {key:'band', label:'Band'},
+  {key:'quarter', label:'Q', num:true},
+  {key:'birthMonth', label:'Born', fmt:r=>MONTHS[r.birthMonth], raw:r=>MONTHS[r.birthMonth]},
+  {key:'doy', label:'Day', num:true},
+  {key:'relAgeMonths', label:'Age mo', num:true, fmt:r=>r.relAgeMonths.toFixed(1)},
+  {key:'talent', label:'Talent', num:true, fmt:r=>r.talent.toFixed(1)},
+  {key:'measured', label:'Measured', num:true, fmt:r=>r.measured.toFixed(1)},
+  {key:'selected', label:'Selected', fmt:r=>r.selected?'yes':'no', raw:r=>r.selected?1:0},
+  {key:'elite', label:'Elite', fmt:r=>r.elite?'yes':'no', raw:r=>r.elite?1:0}
+];
+function tableRows(){
+  let rows=filtered.slice();
+  const ts=state.tableSearch.trim().toLowerCase();
+  if(ts) rows=rows.filter(r=>COLS.some(c=>String(c.fmt?c.fmt(r):(r[c.key])).toLowerCase().indexOf(ts)>=0 || String(r[c.key]).toLowerCase().indexOf(ts)>=0));
+  const key=state.sortKey, dir=state.sortDir;
+  const col=COLS.find(c=>c.key===key);
+  rows.sort(function(a,b){
+    let av=col&&col.raw?col.raw(a):a[key]; let bv=col&&col.raw?col.raw(b):b[key];
+    if(typeof av==='string'){ av=av.toLowerCase(); bv=(bv||'').toLowerCase(); }
+    if(av<bv) return -1*dir; if(av>bv) return 1*dir; return a.id-b.id;
+  });
+  return rows;
+}
+function renderTable(){
+  const head=$('#tableHead'), body=$('#tableBody');
+  if(!head||!body) return;
+  // header
+  if(!head.children.length){
+    head.innerHTML=COLS.map(function(c){
+      return '<th scope="col" data-key="'+c.key+'" class="'+(c.num?'num':'')+'" tabindex="0" aria-label="Sort by '+c.label+'">'+c.label+'<span class="arrow"></span></th>';
+    }).join('');
+    $$('#tableHead th').forEach(function(th){
+      const go=function(){ const k=th.dataset.key; if(state.sortKey===k) state.sortDir*=-1; else { state.sortKey=k; state.sortDir=1; } state.page=0; renderTable(); };
+      th.addEventListener('click', go);
+      th.addEventListener('keydown', function(ev){ if(ev.key==='Enter'||ev.key===' '){ go(); ev.preventDefault(); } });
+    });
+  }
+  // sort arrows
+  $$('#tableHead th').forEach(function(th){ const a=th.querySelector('.arrow'); if(a) a.textContent = th.dataset.key===state.sortKey ? (state.sortDir>0?' ▲':' ▼'):''; th.setAttribute('aria-sort', th.dataset.key===state.sortKey?(state.sortDir>0?'ascending':'descending'):'none'); });
+  const rows=tableRows();
+  const total=rows.length;
+  const pages=Math.max(1, Math.ceil(total/state.pageSize));
+  state.page=clamp(state.page,0,pages-1);
+  const slice=rows.slice(state.page*state.pageSize, (state.page+1)*state.pageSize);
+  const brushed=state.brushedIds;
+  body.innerHTML=slice.map(function(r){
+    const cells=COLS.map(function(c){
+      if(c.key==='quarter'){ return '<td class="num"><span class="qpill" style="border-left-color:'+QCOLORS[r.quarter-1]+'">Q'+r.quarter+'</span></td>'; }
+      const v=c.fmt?c.fmt(r):(c.key==='selected'||c.key==='elite'?(r[c.key]?'yes':'no'):r[c.key]);
+      return '<td class="'+(c.num?'num':'')+'">'+escapeHtml(String(v))+'</td>';
+    }).join('');
+    return '<tr data-id="'+r.id+'" tabindex="0" class="'+(brushed.has(r.id)?'brushed':'')+'">'+cells+'</tr>';
+  }).join('') || '<tr><td colspan="'+COLS.length+'" style="text-align:center;color:var(--muted);padding:24px">No rows match.</td></tr>';
+  // row keyboard
+  $$('#tableBody tr[data-id]').forEach(function(tr){
+    tr.addEventListener('keydown', function(ev){
+      if(ev.key==='j'||ev.key==='ArrowDown'){ const n=tr.nextElementSibling; if(n&&n.dataset.id){n.focus();} ev.preventDefault(); }
+      else if(ev.key==='k'||ev.key==='ArrowUp'){ const p=tr.previousElementSibling; if(p&&p.dataset.id){p.focus();} ev.preventDefault(); }
+      else if(ev.key==='Enter'){ const id=+tr.dataset.id; if(state.brushedIds.has(id)) state.brushedIds.delete(id); else state.brushedIds.add(id); applyBrushed(); ev.preventDefault(); }
+    });
+  });
+  const pi=$('#pageInfo'); if(pi) pi.textContent='Page '+(state.page+1)+' / '+pages+' · '+total.toLocaleString()+' rows';
+  const tc=$('#tableCount'); if(tc) tc.textContent=total.toLocaleString()+' rows';
+  const prev=$('#prevPage'), next=$('#nextPage');
+  if(prev) prev.disabled=state.page<=0;
+  if(next) next.disabled=state.page>=pages-1;
+}
+function escapeHtml(s){ return s.replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+/* ---------- CSV export ---------- */
+function csvCell(v){ v=String(v); if(/[",\n]/.test(v)) v='"'+v.replace(/"/g,'""')+'"'; return v; }
+function toCSV(rows){
+  const header=['id','band','quarter','quarter_label','birth_month','birth_month_name','birth_day_of_year','cutoff_day','days_after_cutoff','rel_age_months','latent_talent','dev_speed','measured_skill','p_selected','selected','p_elite','elite','synthetic'];
+  const lines=[header.join(',')];
+  rows.forEach(function(r){
+    lines.push([
+      r.id, r.band, r.quarter, QNAMES[r.quarter-1], r.birthMonth+1, MONTHS[r.birthMonth], r.doy, state.cutoff, r.daysAfter,
+      r.relAgeMonths.toFixed(3), r.talent.toFixed(3), r.devSpeed.toFixed(3), r.measured.toFixed(3), r.pSel.toFixed(4), r.selected?1:0, r.pElite.toFixed(4), r.elite?1:0, 'synthetic'
+    ].map(csvCell).join(','));
+  });
+  return lines.join('\n');
+}
+function downloadCSV(rows, name){
+  try{
+    const blob=new Blob([toCSV(rows)], {type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 1000);
+    soundToggle(true); announce('CSV exported: '+rows.length+' rows');
+  }catch(e){ announce('CSV export failed in this browser'); }
+}
+
+/* ============================================================================
+   CONTROLS wiring
+   ========================================================================== */
+function buildControls(){
+  // band select
+  const fb=$('#fBand');
+  BANDS.forEach(function(b){ const o=document.createElement('option'); o.value=b.id; o.textContent=b.label+' ('+N_PER_BAND.toLocaleString()+')'; fb.appendChild(o); });
+  fb.addEventListener('change', function(){ state.band=fb.value; requestRender(); soundFilter(); });
+  $('#fStage').addEventListener('change', function(){ state.stage=$('#fStage').value; requestRender(); soundFilter(); });
+  $('#fSearch').addEventListener('input', function(){ state.search=$('#fSearch').value; state.page=0; requestRender(); });
+  // quarter toggles
+  const qt=$('#qToggles');
+  QNAMES.forEach(function(qn,i){
+    const b=document.createElement('button'); b.type='button'; b.className='qtoggle'; b.dataset.q=i+1; b.setAttribute('aria-pressed','true');
+    b.innerHTML='<span class="dot" style="background:'+QCOLORS[i]+'"></span>'+qn; b.title=QLONG[i];
+    b.addEventListener('click', function(){ toggleQuarter(i+1); }); qt.appendChild(b);
+  });
+  // reset
+  $('#btnReset').addEventListener('click', resetAll);
+  // motion
+  const bm=$('#btnMotion');
+  bm.addEventListener('click', function(){ reduceMotion=!reduceMotion; store.set('tql.reduce', reduceMotion); bm.setAttribute('aria-pressed',reduceMotion?'true':'false'); applyMotionClass(); requestRender(); soundToggle(!reduceMotion); announce(reduceMotion?'reduced motion on':'reduced motion off'); });
+  bm.setAttribute('aria-pressed', reduceMotion?'true':'false');
+  // sound
+  const bs=$('#btnSound');
+  bs.addEventListener('click', function(){ muted=!muted; store.set('tql.muted', muted); bs.setAttribute('aria-pressed', muted?'false':'true'); bs.textContent=muted?'Sound off':'Sound on'; if(!muted){ audio(); soundToggle(true); } announce(muted?'sound off':'sound on'); });
+  bs.setAttribute('aria-pressed', muted?'false':'true'); bs.textContent=muted?'Sound off':'Sound on';
+  // help
+  $('#btnHelp').addEventListener('click', openHelp);
+  $('#helpClose').addEventListener('click', closeHelp);
+  $('#helpOverlay').addEventListener('click', function(ev){ if(ev.target===this) closeHelp(); });
+  // cutoff
+  const cut=$('#fCutoff');
+  cut.addEventListener('input', function(){ state.cutoff=+cut.value; store.set('tql.cutoff', state.cutoff); syncCutoffUI(); requestRender(); });
+  $$('#sandbox button[data-cut]').forEach(function(b){ b.addEventListener('click', function(){ state.cutoff=+b.dataset.cut; syncCutoffUI(); store.set('tql.cutoff',state.cutoff); requestRender(); soundFilter(); }); });
+  $('#btnCutReset').addEventListener('click', function(){ state.cutoff=0; syncCutoffUI(); store.set('tql.cutoff',0); requestRender(); soundFilter(); });
+  syncCutoffUI();
+  // table
+  $('#tSearch').addEventListener('input', function(){ state.tableSearch=$('#tSearch').value; state.page=0; renderTable(); });
+  $('#btnCsv').addEventListener('click', function(){ downloadCSV(tableRows(), 'quarter-ledger-filtered.csv'); });
+  $('#btnCsvAll').addEventListener('click', function(){ downloadCSV(CURRENT.slice(), 'quarter-ledger-all.csv'); });
+  $('#prevPage').addEventListener('click', function(){ state.page=Math.max(0,state.page-1); renderTable(); });
+  $('#nextPage').addEventListener('click', function(){ state.page=state.page+1; renderTable(); });
+  const bt=$('#btnTableToggle');
+  bt.addEventListener('click', function(){ state.tableOnly=!state.tableOnly; document.body.classList.toggle('table-only', state.tableOnly); bt.setAttribute('aria-pressed', state.tableOnly?'true':'false'); });
+}
+
+function resetAll(){
+  state.band='all'; state.stage='selected'; state.quarters=[1,2,3,4]; state.search=''; state.brushedIds=new Set(); state.cutoff=0; state.page=0; state.tableSearch='';
+  swarmBrushIds.clear(); scatterBrush.clear(); swarmPinnedId=null; scatterCross=null;
+  $('#fBand').value='all'; $('#fStage').value='selected'; $('#fSearch').value=''; $('#tSearch').value='';
+  store.set('tql.cutoff',0); syncCutoffUI(); syncQuarterUI(); requestRender(); soundFilter(); announce('filters reset');
+}
+
+/* help */
+let lastFocus=null;
+function openHelp(){ lastFocus=document.activeElement; const o=$('#helpOverlay'); o.hidden=false; o.classList.add('open'); $('#helpClose').focus(); }
+function closeHelp(){ const o=$('#helpOverlay'); o.classList.remove('open'); o.hidden=true; if(lastFocus&&lastFocus.focus) lastFocus.focus(); }
+
+/* global keyboard */
+document.addEventListener('keydown', function(ev){
+  const tag=(ev.target&&ev.target.tagName||'').toLowerCase();
+  const typing= tag==='input'||tag==='textarea'||tag==='select'||(ev.target&&ev.target.isContentEditable);
+  if(ev.key==='Escape'){ if($('#helpOverlay').classList.contains('open')){ closeHelp(); } else if(state.brushedIds.size||swarmBrushIds.size||scatterBrush.size){ clearBrush(); } return; }
+  if(ev.key==='?'||(ev.key==='/'&&ev.shiftKey)){ if(!typing){ openHelp(); ev.preventDefault(); } return; }
+  if(typing) return;
+  const k=ev.key;
+  if(k==='1'||k==='2'||k==='3'||k==='4'){ /* handled on canvases too; global toggle */ if(!ev.target||ev.target.tagName!=='CANVAS'){ toggleQuarter(+k); ev.preventDefault(); } }
+  else if(k==='a'||k==='A'){ state.quarters=[1,2,3,4]; syncQuarterUI(); requestRender(); }
+  else if(k==='r'||k==='R'){ resetAll(); }
+  else if(k==='t'||k==='T'){ const el=$('#table'); if(el) el.scrollIntoView({behavior:reduceMotion?'auto':'smooth', block:'start'}); }
+  else if(k==='e'||k==='E'){ downloadCSV(tableRows(), 'quarter-ledger-filtered.csv'); }
+  else if(k==='m'||k==='M'){ $('#btnSound').click(); }
+  else if(k==='c'||k==='C'){ clearBrush(); }
+});
+
+/* scroll progress */
+const progress=$('#progress');
+function onScroll(){ if(!progress) return; const h=document.documentElement; const max=h.scrollHeight-h.clientHeight; progress.style.width=(max>0?(h.scrollTop/max*100):0)+'%'; }
+window.addEventListener('scroll', onScroll, {passive:true});
+
+/* ============================================================================
+   ANIMATION LOOP — delta time, pause on hidden tab, reduced-motion aware
+   ========================================================================== */
+let lastT=performance.now(), running=true, rafId=null;
+function frame(t){
+  const dt=Math.min(0.05, (t-lastT)/1000); lastT=t;
+  // particle easing
+  if(swarmAnimating && cSwarm){
+    const k=reduceMotion?1:1-Math.exp(-14*dt);
+    let moving=false;
+    particles.forEach(function(p){
+      const dx=p.tx-p.x, dy=p.ty-p.y, da=p.ta-p.a;
+      if(Math.abs(dx)>0.02||Math.abs(dy)>0.02||Math.abs(da)>0.01){ moving=true; }
+      p.x+=dx*k; p.y+=dy*k; p.a+=da*k;
+      if(reduceMotion){ p.x=p.tx; p.y=p.ty; p.a=p.ta; }
+    });
+    drawSwarm(cSwarm);
+    if(!moving) swarmAnimating=false; // keep drawing anyway on changes
+  } else if(cSwarm){ drawSwarm(cSwarm); }
+  // number tweens
+  const now=t;
+  for(let i=numTweens.length-1;i>=0;i--){
+    const tw=numTweens[i]; const prog=Math.min(1,(now-tw.start)/tw.dur);
+    const v=tw.from+(tw.to-tw.from)*ease(prog);
+    tw.el.textContent=tw.fmt(v);
+    if(prog>=1){ tw.el.textContent=tw.fmt(tw.to); numTweens.splice(i,1); }
+  }
+  rafId=requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden){ running=false; if(rafId) cancelAnimationFrame(rafId); rafId=null; hideTip(); }
+  else { if(!running){ running=true; lastT=performance.now(); rafId=requestAnimationFrame(frame); } }
+});
+
+/* resize */
+let resizeTimer=null;
+function onResize(){
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(function(){ renderAll(); renderNarrative(); swarmAnimating=true; }, 120);
+}
+window.addEventListener('resize', onResize);
+if(window.ResizeObserver){
+  const ro=new ResizeObserver(function(){ onResize(); });
+  [cRing,cSwarm,cRiver,cScatter,cCutoff,$('#n1'),$('#n2'),$('#n3'),$('#n4'),$('#n5'),$('#n6'),$('#heroRing')].forEach(function(c){ if(c) ro.observe(c); });
+}
+
+/* fonts */
+if(document.fonts&&document.fonts.ready){ document.fonts.ready.then(function(){ renderAll(); renderNarrative(); }).catch(function(){}); }
+
+/* ============================================================================
+   HERO + hero stats
+   ========================================================================== */
+function renderHero(){
+  const hr=$('#heroRing');
+  if(hr){
+    const u13=CURRENT.filter(r=>r.band==='U13');
+    drawRing(hr, u13, {cutoff:0, activeQuarters:[1,2,3,4], raw:u13, showRaw:false, centerTop:u13.length.toLocaleString(), centerSub:'U-13'});
+  }
+  const strip=$('#heroStats');
+  if(strip){
+    const u13sel=CURRENT.filter(r=>r.band==='U13'&&r.selected);
+    const u13el=CURRENT.filter(r=>r.band==='U13'&&r.elite);
+    const q1sel=quarterShares(u13sel)[0], q1el=quarterShares(u13el)[0];
+    const allSel=CURRENT.filter(r=>r.selected);
+    const raw=CURRENT.filter(r=>r.band==='U13');
+    const cells=[
+      {v:CURRENT.length.toLocaleString(), k:'synthetic players'},
+      {v:fmtPct(0.25), k:'raw Q1 share'},
+      {v:fmtPct(q1sel), k:'Q1 · selected U-13'},
+      {v:fmtPct(q1el), k:'Q1 · elite U-13'}
+    ];
+    strip.innerHTML=cells.map(c=>'<div class="cell"><span class="v">'+c.v+'</span><span class="k">'+c.k+'</span></div>').join('');
+  }
+  const hdrN=$('#hdrN'); if(hdrN) hdrN.textContent=CURRENT.length.toLocaleString();
+}
+
+/* ============================================================================
+   INIT
+   ========================================================================== */
+function init(){
+  applyMotionClass();
+  buildControls();
+  // restore cutoff
+  state.cutoff=clamp(+store.get('tql.cutoff',0)||0,0,DAYS-1);
+  syncCutoffUI();
+  syncQuarterUI();
+  renderHero();
+  initScrolly();
+  renderAll();
+  renderNarrative();
+  onScroll();
+  // hero ring keyboard (rotate cutoff preview)
+  const hr=$('#heroRing');
+  if(hr){
+    hr.addEventListener('keydown', function(ev){
+      if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){
+        narrativeCutoff=(narrativeCutoff + (ev.key==='ArrowLeft'?-5:5) + DAYS) % DAYS;
+        // rotate hero ring visually
+        const u13=CURRENT.filter(r=>r.band==='U13');
+        drawRing(hr, u13, {cutoff:narrativeCutoff, activeQuarters:[1,2,3,4], raw:u13, showRaw:false, centerTop:u13.length.toLocaleString(), centerSub:'U-13'});
+        ev.preventDefault();
+      }
+    });
+  }
+  rafId=requestAnimationFrame(frame);
+  // expose for testing (harmless)
+  window.__TQL={DATA, BANDS, derive, quarterShares, ols, state, renderAll, version:'1', seed:SEED, toCSV};
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+
+})();
+</script>
+</body>
+</html>
