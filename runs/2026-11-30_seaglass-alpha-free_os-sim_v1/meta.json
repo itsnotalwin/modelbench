@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "model": "seaglass-alpha-free",
+  "category": "os-sim",
+  "date": "2026-11-30",
+  "version": 1,
+  "entry": "index.html",
+  "prompt": "12",
+  "prompt_label": "Browser Operating System",
+  "notes": "Meridian: a self-contained browser operating system in one HTML file. Real window manager (drag/resize/snap/minimize/maximize/z-order/multi-instance/Alt-Tab/context menus/keyboard), persisted virtual filesystem shared by apps, 10 built-in apps including a file manager, a real shell with pipes/redirection/history/Tab-completion, a code editor, a paint app, a Tetris-style game, a procedural music player, a calendar, a system monitor, a safe calculator, and settings; lock screen; boot sequence; generated SVG icons; procedural Web Audio; theme/accent/wallpaper persistence; reduced-motion; touch; hidden easter eggs. No external assets, no eval, no network; all storage access guarded. Known limitations: localStorage persistence only (no IndexedDB fallback for very large files); generated music is procedural rather than audio-file playback.",
+  "slug": "2026-11-30_seaglass-alpha-free_os-sim_v1",
+  "path": "runs/2026-11-30_seaglass-alpha-free_os-sim_v1/index.html",
+  "source_file": "os-sim__seaglass-alpha-free__2026-11-30__v1.zip",
+  "scores": {
+    "completeness": null,
+    "robustness": null,
+    "craft": null,
+    "depth": null,
+    "originality": null,
+    "performance": null
+  },
+  "log": {
+    "ran_first_try": null,
+    "console_errors": null,
+    "fps": null,
+    "file_size_kb": null
+  }
+}
